@@ -1,0 +1,34 @@
+
+# Android signing credentials
+android/keystore.properties
+*.jks
+*.keystore
+
+# Node.js
+node_modules/
+
+# Android e Gradle
+.gradle/
+build/
+android/local.properties
+.idea/
+*.iml
+
+# Arquivos gerados pelo Capacitor
+android/app/src/main/assets/public/
+android/app/src/main/assets/capacitor.config.json
+android/app/src/main/assets/capacitor.plugins.json
+android/capacitor-cordova-android-plugins/
+
+# Pacotes compilados
+*.apk
+*.aab
+
+# Credenciais adicionais
+.env
+.env.*
+!.env.example
+
+# Backups de desenvolvimento
+backup-*/
+*.bak

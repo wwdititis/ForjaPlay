@@ -1,0 +1,1079 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Forja Play v1.0</title>
+<meta name="claude:search" content="A mobile-first solo goldfish playtester for trading card game decks. Paste a decklist, draw a hand, play cards to separate battlefield and land areas plus a commander slot in a landscape-friendly layout, tap them, track life, and move cards between library, graveyard and exile. Similar to the ManaBox offline playtest.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0b;--mat:#161617;--ink:#e6e6e8;--panel:#1c1c1e;--edge:#38383c;--accent:#c4c4ca;--onaccent:#0a0a0b;--card:#cfcfd4;--cardtxt:#141416;--danger:#e0705c;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--cw:72px;--ch:100px}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0a0a0b;--mat:#161617;--ink:#e6e6e8;--panel:#1c1c1e;--edge:#38383c;--accent:#c4c4ca;--onaccent:#0a0a0b;--card:#cfcfd4;--danger:#e0705c}}
+:root[data-theme="dark"]{--bg:#0a0a0b;--mat:#161617;--ink:#e6e6e8;--panel:#1c1c1e;--edge:#38383c;--accent:#c4c4ca;--onaccent:#0a0a0b;--card:#cfcfd4;--danger:#e0705c}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:500 15px/1.3 "Bricolage Grotesque",system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,textarea:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#hud{display:flex;align-items:center;gap:6px;padding:8px 10px;background:var(--panel);border-bottom:1px solid var(--edge)}
+#hud .life{display:flex;align-items:center;gap:4px;flex:1}
+#life{background:none;border:0;padding:0;font-size:34px;font-weight:700;min-width:54px;text-align:center;font-variant-numeric:tabular-nums}
+.lb{min-width:40px;height:40px;border-radius:20px;border:1px solid var(--edge);background:var(--bg);font-weight:700}
+.lb:active{background:var(--accent);color:var(--onaccent)}
+#turn{display:flex;gap:4px;font-weight:700;padding:0 6px;white-space:nowrap}
+.chip.draw{background:#7a1a1a;color:#fff;border-color:#7a1a1a}
+#field{flex:1;display:flex;flex-direction:column;min-height:0;min-width:0}
+.area{position:relative;display:flex;flex-direction:column;min-height:0;min-width:0;background:var(--mat)}
+#abf{flex:3;background:#1a0c0f}
+#ald{flex:1;background:#180e08}
+#low{flex:2;display:flex;min-height:0;min-width:0;border-top:2px solid #000}
+.area h3{margin:0;padding:6px 10px 0;font-size:12px;font-weight:700;opacity:.75}
+.cards{flex:1;overflow:auto;padding:8px 10px 10px;display:flex;flex-wrap:wrap;align-content:flex-start;gap:8px}
+#side{flex:none;display:flex;flex-direction:column;width:180px;min-height:0;border-left:2px solid #000}
+#aar{flex:1;background:var(--panel);border-bottom:2px solid #000;min-height:0}
+#aar .card{width:var(--artifact-w,72px);height:var(--artifact-h,100px)}
+#aar .card.tapped{margin:0 14px}
+#acz{max-height:55%;overflow:auto}
+.trash-last{grid-column:-2/-1}
+.counter-remove{display:flex;align-items:center;justify-content:center;gap:5px}
+.counter-remove svg{width:18px;height:18px}
+@media (max-width:899px){#side{width:110px}}
+@media (orientation:landscape) and (max-height:560px){#side{width:130px;--artifact-w:58px;--artifact-h:80px}}
+#acz{flex:none;background:var(--panel)}
+#acz .cards{flex:none;flex-wrap:nowrap;overflow:visible;padding:8px}
+.card{width:var(--cw);height:var(--ch);flex:none;border-radius:7px;border:1px solid var(--edge);background:var(--card);color:var(--cardtxt);padding:6px 5px;text-align:left;font-size:12.5px;font-weight:700;line-height:1.15;position:relative;box-shadow:0 1px 0 rgba(0,0,0,.25);transition:transform .15s}
+.card span{display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+.card.tapped{transform:rotate(90deg);margin:0 calc((var(--ch) - var(--cw))/2)}
+.card.token{border-style:dashed;border-color:var(--accent)}
+.card i{position:absolute;right:-6px;bottom:-6px;font-style:normal;background:var(--ink);color:var(--bg);border-radius:13px;height:26px;padding:0 8px;display:grid;place-items:center;font-size:12px;white-space:nowrap}
+.card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:6px;pointer-events:none;background:var(--card)}
+.card.hasimg{padding:0;border-color:#000}
+.card.hasimg span{position:absolute;width:1px;height:1px;overflow:hidden;opacity:0}
+.note{opacity:.75;font-size:13px;margin:0 0 10px}
+[hidden]{display:none!important}
+.card.ghost{background:transparent;color:var(--ink);border-style:dashed;box-shadow:none;opacity:.55}
+.card b{position:absolute;left:-4px;bottom:-6px;background:var(--accent);color:var(--onaccent);border-radius:13px;min-width:26px;height:26px;display:grid;place-items:center;font-size:12px;padding:0 5px}
+.empty{margin:auto;padding:16px;opacity:.65;text-align:center;font-weight:500}
+#bar{display:flex;gap:6px;overflow-x:auto;padding:8px 10px;background:var(--panel);border-top:1px solid var(--edge)}
+*::-webkit-scrollbar{width:2px;height:2px}
+*::-webkit-scrollbar-thumb{background:#9b9ba1;border-radius:1px}
+*::-webkit-scrollbar-track{background:transparent}
+@supports not selector(::-webkit-scrollbar){*{scrollbar-width:thin;scrollbar-color:#9b9ba1 transparent}}
+#bar,#hand,#hint{touch-action:pan-x}
+#bar>:first-child,#hand>:first-child{margin-left:auto}
+#bar>:last-child,#hand>:last-child{margin-right:auto}
+#hint{flex:none;height:16px;display:flex;align-items:center;justify-content:center;gap:8px;background:var(--panel);border:0;border-top:1px solid var(--edge);color:#8d8d93;padding:0}
+#hint svg{width:22px;height:12px}
+#hint span{display:none;font-size:11px;font-weight:700}
+@media (hover:hover){#hint:hover{color:var(--ink)}#hint:hover span{display:inline}}
+#bar{scrollbar-width:none}
+#bar::-webkit-scrollbar{display:none}
+.untap{position:absolute;top:2px;right:6px;height:24px;padding:0 10px;border-radius:0;border:1px solid var(--edge);background:var(--bg);font-size:12px;font-weight:700;z-index:1}
+.untap:active{background:var(--accent);color:var(--onaccent)}
+.chip{flex:none;height:38px;padding:0 13px;border-radius:19px;border:1px solid var(--edge);background:var(--bg);font-weight:700;white-space:nowrap}
+#bar .chip{border-radius:10px}
+.trash-act{display:grid;place-items:center}
+.trash-act svg{width:20px;height:20px}
+.chip.main{background:var(--accent);color:var(--onaccent);border-color:var(--accent)}
+.chip:active{transform:scale(.96)}
+#hand{display:flex;gap:8px;overflow-x:auto;padding:12px 12px 10px;min-height:136px;align-items:flex-end;background:var(--panel)}
+#hand .card{width:84px;height:116px;font-size:13.5px}
+#hand .empty{align-self:center}
+#veil{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;z-index:20}
+#sheet{position:fixed;left:0;right:0;bottom:0;max-height:82%;overflow:auto;background:var(--panel);border-radius:18px 18px 0 0;padding:16px 14px calc(16px + env(safe-area-inset-bottom,0px));display:none;z-index:21;border-top:1px solid var(--edge)}
+body.open #veil,body.open #sheet{display:block}
+#sheet h2{margin:0 0 10px;font-size:18px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.act{min-height:46px;border-radius:10px;border:1px solid var(--edge);background:var(--bg);padding:8px 10px;font-weight:700;text-align:left}
+.act.p{background:var(--accent);color:var(--onaccent);border-color:var(--accent)}
+.act.d{color:var(--danger)}
+.row{display:block;width:100%;text-align:left;padding:11px 10px;border:0;border-bottom:1px solid var(--edge);background:none;font-weight:600}
+textarea,input[type=text]{width:100%;border-radius:10px;border:1px solid var(--edge);background:var(--bg);padding:10px;margin-bottom:10px;user-select:text;-webkit-user-select:text}
+textarea{height:240px;font-family:ui-monospace,Menlo,monospace;font-size:13px}
+.seg{display:flex;gap:6px;margin-bottom:8px}
+.seg .chip{flex:1;padding:0}
+.seg .chip.on{background:var(--accent);color:var(--onaccent)}
+#toast{position:fixed;left:50%;bottom:calc(190px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 14px;border-radius:18px;z-index:30;display:none;max-width:90%;text-align:center}
+@media (orientation:landscape) and (max-height:560px){
+:root{--cw:58px;--ch:80px;padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+body{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto}
+#hint{grid-row:1;grid-column:1/-1}
+#hud{grid-row:2;grid-column:1;padding:4px 8px;border-bottom:1px solid var(--edge)}
+#bar{grid-row:2;grid-column:2;min-width:0;padding:4px 8px;align-items:center;border-top:0;border-bottom:1px solid var(--edge)}
+#field{grid-row:3;grid-column:1/-1;flex-direction:row}
+#hand{grid-row:4;grid-column:1/-1;min-height:0;height:96px;padding:6px 10px;align-items:center}
+#hand .card{width:62px;height:84px;font-size:11.5px}
+#hud .life{gap:3px}
+#life{font-size:24px;min-width:38px}
+.lb{min-width:34px;height:34px;font-size:13px}
+#turn{font-size:13px;padding:0 4px}
+.chip{height:34px;padding:0 11px}
+.card{font-size:11px;padding:4px}
+.card span{-webkit-line-clamp:4}
+#low{display:contents}
+
+#abf{flex:1.8}
+#ald{flex:1;border-top:0;border-left:2px solid #000}
+#sheet{max-height:92%}
+.grid{grid-template-columns:1fr 1fr 1fr}
+#toast{bottom:calc(110px + env(safe-area-inset-bottom,0px))}
+}
+@media (min-width:900px) and (hover:hover){
+#side{--cw:150px;--ch:210px;width:190px}
+#side .card{font-size:17px;padding:12px}
+#acz .cards{padding:12px}
+#veil{background:transparent}
+#sheet{left:0;top:0;right:auto;bottom:auto;width:280px;max-height:80vh;border-radius:12px;border:1px solid var(--edge);padding:10px;box-shadow:0 8px 28px rgba(0,0,0,.55)}
+#sheet h2{font-size:14px;margin:0 0 8px}
+.grid{gap:6px}
+.act{min-height:34px;padding:4px 9px;font-size:13.5px}
+.row{padding:8px;font-size:14px}
+#sheet textarea{height:180px}
+}
+@media (prefers-reduced-motion:reduce){.card{transition:none}}
+/* Card drag and drop */
+.card:not(.ghost){touch-action:none;cursor:grab}
+.card.drag-source{opacity:.35}
+.drag-preview{position:fixed!important;z-index:100;pointer-events:none;opacity:.85;margin:0!important;transform:none!important}
+.drop-active{outline:2px dashed var(--accent);outline-offset:-3px}
+/* Full card viewer and desktop hover shortcut */
+.card-view-shortcut{display:none;position:absolute;right:2px;top:2px;width:28px;height:28px;place-items:center;background:#161617e8;color:white;border:1px solid #777;border-radius:6px;z-index:3;cursor:zoom-in}
+.card.tapped .card-view-shortcut{transform:rotate(-90deg)}
+@media (hover:hover) and (pointer:fine){.card:hover .card-view-shortcut,.card:focus-visible .card-view-shortcut{display:grid}}
+.drag-preview .card-view-shortcut{display:none!important}
+.card-view-shortcut svg,.view-act svg{width:18px;height:18px;display:block}
+.hand-action-row{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:6px}.hand-action-row .act{padding-inline:6px;white-space:nowrap}
+.tap-view-row{grid-column:1/-1;display:flex;gap:6px}.tap-view-row .act:first-child{flex:1}.view-act{display:grid;place-items:center;min-width:42px;text-align:center}
+/* Expanded card: details above/below in portrait, beside the image in landscape. */
+#cardViewer{position:fixed;inset:0;z-index:110;background:#000e;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"markers" "art" "message";gap:8px;align-items:center;justify-items:center;padding:calc(44px + env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) max(12px,env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));cursor:zoom-out}
+#cardViewer img{grid-area:art;display:block;min-width:0;min-height:0;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;cursor:zoom-out}
+#cardViewerClose{position:absolute;top:calc(4px + env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right,0px));background:var(--panel);color:var(--ink);border:1px solid var(--edge);border-radius:50%;width:36px;height:36px;font-size:24px;display:grid;place-items:center;line-height:1;padding:0;z-index:1}
+#cardViewerMarkers{grid-area:markers;max-width:min(100%,640px);max-height:24vh;overflow:auto;overscroll-behavior:contain;cursor:default;min-height:0}
+#cardViewerMarkerList{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;margin:0;padding:2px;list-style:none}
+.viewer-marker{display:flex;align-items:center;gap:5px;padding:5px 7px;border:1px solid #555;border-radius:6px;background:var(--panel);color:var(--ink);font-size:13px;line-height:1.2;overflow-wrap:anywhere}
+.viewer-marker .marker-svg,.viewer-marker>svg{width:16px;height:16px;flex:none}
+#cardViewerMessage{grid-area:message;max-width:min(100%,640px);width:max-content;max-height:min(25vh,180px);overflow:auto;overscroll-behavior:contain;min-height:0;padding:9px 12px;border:1px solid var(--edge);background:var(--panel);border-radius:8px;cursor:default;user-select:text;-webkit-user-select:text}
+#cardViewerMessageTitle{font-size:12px;font-weight:700;margin:0 0 5px;color:var(--accent)}
+#cardViewerMessageText{font-size:14px;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
+#cardViewer:not(.has-details){grid-template-areas:"art";grid-template-rows:minmax(0,1fr)}
+/* Tablet-only: give the enlarged card comfortable breathing room. */
+@media (pointer:coarse) and (min-width:600px) and (min-height:600px), (pointer:coarse) and (min-width:960px){
+  #cardViewer img{width:85%;height:85%}
+}
+@media (orientation:landscape){
+  #cardViewer.has-details{grid-template-columns:minmax(0,1fr) minmax(0,2fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);grid-template-areas:"markers art message";gap:10px}
+  #cardViewerMarkers,#cardViewerMessage{max-width:100%;max-height:100%;width:100%;align-self:center}
+  #cardViewerMarkerList{flex-direction:column;justify-content:flex-start;align-items:stretch}
+}
+@media (orientation:landscape) and (max-height:560px){
+  #cardViewer{gap:6px;padding-top:calc(38px + env(safe-area-inset-top,0px));padding-bottom:max(8px,env(safe-area-inset-bottom,0px))}
+  #cardViewerClose{width:32px;height:32px;font-size:22px}
+  #cardViewerMarkerList{gap:3px}
+  .viewer-marker{font-size:12px;padding:4px 5px}
+  .viewer-marker .marker-svg,.viewer-marker>svg{width:15px;height:15px}
+  #cardViewerMessage{padding:8px}
+  #cardViewerMessageText{font-size:13px}
+}
+
+/* Artifacts belong to the battlefield row; commander belongs to the lands row. */
+#battleRow{flex:3;display:flex;min-height:0;min-width:0}
+#battleRow #abf{flex:1}
+#low{flex:2}
+/* Name labels overlay the bottom edge without changing card dimensions. */
+.card-name-label{position:absolute;left:0;right:0;bottom:0;padding:3px 2px;background:#000d;color:#fff;font-size:10px;line-height:1.15;text-align:center;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;border-radius:0 0 6px 6px;pointer-events:none;z-index:1}
+.card b,.card i{z-index:2}
+
+@media (orientation:landscape) and (max-height:560px){#field{flex-direction:row}#battleRow{flex:2.8}#low{display:flex;flex:1;border-top:0}#ald{border-left:2px solid #000}}
+@media (min-width:900px) and (hover:hover) and (pointer:fine){#abf,#ald{--cw:84px;--ch:117px}}
+
+/* Zone layout and action icons */
+#aar{border-bottom:0}
+#acz{max-height:none;border-left:2px solid #000}
+@media (min-width:900px) and (hover:hover){#acz{--cw:150px;--ch:210px}}
+@media (orientation:landscape) and (max-height:560px){#low{flex:1.6}#acz{--cw:58px;--ch:80px}}
+.zone-icon,.icon-act{display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.zone-icon svg,.icon-act svg{width:22px;height:22px;display:block;flex:none}
+
+/* Shared sidebar width keeps artifacts and commander vertically aligned. */
+#field{--side-width:180px}
+#side,#acz{box-sizing:border-box;flex:0 0 var(--side-width);width:var(--side-width);min-width:0;border-left:2px solid #000}
+#acz .cards{flex:1;min-height:0;overflow:auto;justify-content:center}
+#ald,#battleRow #abf{flex:1;min-width:0}
+@media (max-width:899px){#field{--side-width:110px}}
+@media (min-width:900px) and (hover:hover){#field{--side-width:190px}}
+@media (orientation:landscape) and (max-height:560px){
+  #field{flex-direction:column;--side-width:130px}
+  #battleRow{flex:3}
+  #low{display:flex;flex:2;border-top:2px solid #000}
+  #ald{border-left:0}
+}
+/* Card context header and history controls */
+.sheet-card-header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+#sheet .sheet-card-header h2{margin:0;min-width:0;overflow-wrap:anywhere;flex:1}
+.sheet-card-header .view-act{flex:none;min-width:34px;width:34px;min-height:34px;height:34px;padding:0}
+#turn .lb{display:grid;place-items:center;padding:0}
+/* Field thumbnails: crop the artwork from standard full-card scans. */
+#field .card.hasimg{height:calc(var(--ch) * .65);overflow:visible}
+#field #aar .card.hasimg{height:calc(var(--artifact-h,100px) * .65)}
+#field .card.hasimg img{height:100%;object-fit:cover;object-position:50% 30%;clip-path:inset(0 0 0 0 round 6px)}
+#field .card.hasimg .art-crop{position:absolute;inset:0 0 15px;overflow:hidden;border-radius:6px 6px 0 0;pointer-events:none}
+#field .card.hasimg .art-crop img{width:114%;height:auto;max-width:none;top:0;left:-7%;object-fit:initial;clip-path:none;transform:translateY(-14%)}
+#field .card.hasimg .card-name-label{font-size:10px;height:15px;padding:2px;background:#161617}
+#field .card.hasimg.tapped{margin:0 8px}
+.card,.row[data-id]{-webkit-touch-callout:none}
+/* Independently resizable artifacts panel */
+#side{flex-basis:var(--artifacts-width,var(--side-width));width:var(--artifacts-width,var(--side-width));border-left:0}
+#artifactResize{flex:0 0 10px;align-self:stretch;position:relative;background:var(--bg);cursor:col-resize;touch-action:none;outline-offset:-2px}
+#artifactResize::after{content:"";position:absolute;left:3px;top:calc(50% - 18px);width:4px;height:36px;border-radius:4px;background:#777}
+#artifactResize:hover::after,#artifactResize:focus-visible::after{background:var(--accent)}
+
+/* Subtle zone watermarks, behind cards and controls. */
+.area>h3,.area>.cards{position:relative}
+
+/* Smaller zone emblems and upper corner counters */
+.card b,.card i{bottom:auto;top:-5px;height:20px;min-width:20px;font-size:10px;padding:0 4px}
+.card b{left:-4px}.card i{right:-4px}
+.card:has(i) .card-view-shortcut{top:22px}
+/* Centered viewer and vertical ability markers */
+#field .card .card-view-shortcut{left:50%;top:50%;right:auto;transform:translate(-50%,-50%);width:24px;height:24px}
+#field .card.tapped .card-view-shortcut{transform:translate(-50%,-50%) rotate(-90deg)}
+@media (hover:none), (pointer:coarse){#field .card .card-view-shortcut{display:none!important}}
+/* Hand collapse and accessible top scrollbar */
+#handWrap{flex:none;min-width:0;background:var(--panel)}
+#hand{scrollbar-width:none;min-height:0;padding-top:5px}
+#hand::-webkit-scrollbar{display:none}
+#handScroll{height:26px;position:relative;touch-action:none;cursor:ew-resize;margin:0 12px;outline-offset:-2px}
+#handScroll::before,#handThumb{position:absolute;top:50%;height:2px;border-radius:2px;transform:translateY(-50%)}
+#handScroll::before{content:"";left:0;right:0;background:var(--edge)}
+#handThumb{background:#9b9ba1;pointer-events:none}
+#hint{height:24px;touch-action:manipulation}
+#hint[aria-expanded="false"] svg{transform:rotate(180deg)}
+#bar .chip.draw{background:var(--bg);color:var(--ink);border-color:var(--edge)}
+.draw-icon{display:block;flex:none;width:22px;height:22px;background:currentColor;-webkit-mask:url(icons/comprar_carta.svg) center/contain no-repeat;mask:url(icons/comprar_carta.svg) center/contain no-repeat}
+#bar .chip.more{background:#7a1a1a;color:#fff;border-color:#7a1a1a}
+#field .card.token:not(.hasimg),.drag-preview.token:not(.hasimg){height:calc(var(--ch) * .65);background:var(--panel);color:var(--ink);padding:0}
+#field #aar .card.token:not(.hasimg){height:calc(var(--artifact-h,100px) * .65)}
+#field .card.token:not(.hasimg)>span,.drag-preview.token:not(.hasimg)>span{display:none}
+.token-art{position:absolute;inset:0 0 15px;display:grid;place-items:center;color:var(--accent);pointer-events:none}
+.token-art svg{width:55%;height:75%;max-height:48px}
+#field .card.token.tapped{margin:0 8px}
+@media (orientation:landscape) and (max-height:560px){body{grid-template-rows:auto minmax(0,1fr) auto}#hud,#bar{grid-row:1}#field{grid-row:2}#handWrap{grid-row:3;grid-column:1/-1}#hand{height:90px;padding-top:2px}#handScroll{height:24px}}
+
+/* Hand toggle now lives in the toolbar; compact tablet popovers. */
+#bar #hint{height:38px;padding:0 10px;border:1px solid var(--edge);background:var(--bg);color:var(--ink)}
+#bar #hint svg{width:20px;height:16px}
+@media (orientation:landscape) and (max-height:560px){#bar #hint{height:34px}}
+@media (min-width:600px) and (min-height:600px) and (pointer:coarse), (min-width:960px) and (pointer:coarse){
+ #sheet{left:0;top:0;right:auto;bottom:auto;width:min(340px,calc(100vw - 16px));max-height:75vh;border-radius:12px;border:1px solid var(--edge);padding:12px;box-shadow:0 8px 28px #0008}
+ #sheet h2{font-size:16px}#sheet .grid{grid-template-columns:1fr 1fr;gap:6px}#sheet .act{min-height:38px;font-size:13px;padding:6px 8px}#sheet textarea{height:180px}
+}
+/* Zone headings and compact hidden-hand toolbar */
+#lbBf,#lbAr,#lbLd,#lbCz{display:flex;align-items:center;gap:5px}
+#lbBf svg,#lbAr svg,#lbLd svg,#lbCz svg{width:16px;height:16px;flex:none}
+body.hand-collapsed #cLib span,body.hand-collapsed #cGy span,body.hand-collapsed #cEx span{display:none}
+#sheet .deck-end-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:8px}
+#sheet .grid.zone-move-actions{grid-template-columns:repeat(3,minmax(0,1fr))}
+/* Opening screen and non-obstructive London Mulligan dialog */
+body.deck-manager #veil{background:var(--bg)}
+body.deck-manager #sheet{left:50%!important;top:50%!important;right:auto;bottom:auto;transform:translate(-50%,-50%);width:min(420px,calc(100vw - 32px));max-height:90vh;padding:16px;border-radius:14px}
+.manager-list{display:grid;gap:10px}.manager-list .act{width:100%;text-align:left;min-height:54px;display:flex;align-items:center;gap:12px}.manager-list svg{width:26px;height:26px;flex:none}.manager-list small{display:block;opacity:.7;font-weight:normal;margin-top:4px}.manager-list .manager-arrow{margin-left:auto}.manager-list .act:disabled{opacity:.5}.manager-back{margin-top:12px;width:100%}
+body.start-home #veil{background:var(--bg)}
+body.start-home #sheet{left:50%!important;top:50%!important;right:auto;bottom:auto;transform:translate(-50%,-50%);width:min(360px,calc(100vw - 32px));max-height:90vh;border:0;background:transparent;box-shadow:none;padding:20px;text-align:center}
+.home-logo{display:block;width:56px;height:56px;margin:0 auto 12px;color:var(--accent)}
+body.start-home #sheet h2{font-size:32px;margin:0 0 12px}
+.home-actions{display:grid;gap:12px;margin-top:24px}.home-actions .act{display:flex;align-items:center;justify-content:center;gap:10px;min-height:48px;font-size:16px}.home-actions svg{width:22px;height:22px}
+body.start-home #sheet .home-settings{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;min-height:44px;padding:0;margin:16px auto 0;flex:none}
+body.start-home #sheet .home-settings svg{width:22px;height:22px;flex:none;display:block}
+/* The landscape home menu must fit short phone viewports without shrinking gameplay. */
+@media (orientation:landscape) and (max-height:560px){
+  body.start-home #sheet{width:min(420px,calc(100vw - 32px));max-height:calc(100% - 16px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));padding:8px 12px}
+  body.start-home .home-logo{width:38px;height:38px;margin-bottom:5px}
+  body.start-home #sheet h2{font-size:26px;margin:0 0 6px;line-height:1.12}
+  body.start-home #sheet .note{font-size:12px;margin:0;line-height:1.25;overflow-wrap:anywhere}
+  body.start-home .home-actions{gap:6px;margin-top:10px}
+  body.start-home .home-actions .act{min-height:38px;font-size:14px;padding:5px 8px}
+  body.start-home .home-actions svg{width:18px;height:18px}
+  body.start-home #sheet .home-settings{width:36px;height:36px;min-height:36px;margin-top:8px}
+  body.start-home #sheet .home-settings svg{width:20px;height:20px}
+}
+@media (orientation:landscape) and (max-height:350px){
+  body.start-home .home-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+  body.start-home .home-actions .act{gap:5px}
+}
+body.mull-open #veil{background:rgba(0,0,0,.45);bottom:auto;height:var(--mull-limit,50vh)}
+body.mull-open #sheet{left:50%!important;top:var(--mull-center,25vh)!important;right:auto;bottom:auto;transform:translate(-50%,-50%);width:min(380px,calc(100vw - 24px));max-height:var(--mull-height,40vh);border-radius:12px;border:1px solid var(--edge);padding:12px;box-shadow:0 8px 28px #0008}
+body.mull-open #sheet .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}body.mull-open #sheet .act{min-height:32px;padding:5px 8px;font-size:13px}body.mull-open #sheet h2{margin-bottom:6px}body.mull-open #sheet .note{margin-bottom:6px}
+
+.remote-head{display:flex;justify-content:flex-end;margin-bottom:10px}.remote-row{border:1px solid #444;border-radius:10px;padding:12px;display:grid;gap:8px}.remote-line{display:flex;align-items:center;gap:10px}.remote-name{flex:1;min-width:0;overflow-wrap:anywhere}.remote-name small{display:block;opacity:.75;margin-top:4px}.remote-line .act,.remote-head .act{width:auto;min-width:44px;justify-content:center}.remote-row progress{width:100%;height:9px;accent-color:#bbb}.remote-status{font-size:12px;overflow-wrap:anywhere}.remote-done{color:#83c69a}
+
+.manager-list .local-deck-row{display:flex;align-items:center;gap:4px;border:1px solid var(--edge);border-radius:10px;background:var(--bg);padding:4px;min-width:0}
+.manager-list .local-deck-main.act{flex:1 1 0;width:auto;min-width:0;border:0;background:transparent;gap:10px;padding:8px;text-align:left}
+.local-deck-main .local-deck-label{flex:1;min-width:0;overflow-wrap:anywhere}.local-deck-label strong{display:block}.local-deck-label .local-commander{display:block;font-size:.88em;font-weight:400;opacity:.9;margin-top:3px}
+.manager-list .local-deck-row .icon-act{flex:0 0 44px;width:44px;min-width:44px;height:44px;min-height:44px;padding:0;justify-content:center;border:0;background:transparent}.manager-list .local-deck-row .icon-act svg{width:22px;height:22px}
+
+/* Card markers: local SVGs, matching menu and thumbnail, including touch controls. */
+#sheet .marker-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:5px}
+#sheet .marker-grid .marker-act{display:flex;align-items:center;justify-content:flex-start;gap:6px;min-width:0;min-height:38px;padding:6px;font-size:12px;line-height:1.2;overflow-wrap:anywhere}
+#sheet .marker-act.active{background:var(--accent);color:var(--onaccent);border-color:var(--accent)}
+.marker-svg{display:inline-block;flex:none;width:18px;height:18px;background:currentColor;-webkit-mask:var(--marker-url) center/contain no-repeat;mask:var(--marker-url) center/contain no-repeat}
+.marker-act>svg{width:18px;height:18px;flex:none}
+#field .card.with-markers{--marker-size:16px;--marker-min-height:calc(34px + var(--marker-rows,0) * (var(--marker-size) + 1px));min-height:var(--marker-min-height)}
+#field .card.with-markers.tapped{margin-inline:max(8px,calc((var(--marker-min-height) - var(--cw)) / 2))}
+#field .card.with-markers.tapped:not(.hasimg):not(.token){margin-inline:max(8px,calc((var(--ch) - var(--cw)) / 2),calc((var(--marker-min-height) - var(--cw)) / 2))}
+#field #aar .card.with-markers.tapped{margin-inline:max(8px,calc((var(--marker-min-height) - var(--artifact-w,72px)) / 2))}
+#field #aar .card.with-markers.tapped:not(.hasimg):not(.token){margin-inline:max(14px,calc((var(--marker-min-height) - var(--artifact-w,72px)) / 2))}
+#field .card.with-markers.hasimg .art-crop{background:var(--card)}
+#field .card.with-markers:not(.hasimg):not(.token)>span{padding-inline:12px}
+.drag-preview.with-markers{--marker-size:16px}
+.marker-stack{position:absolute;top:16px;bottom:16px;display:flex;flex-direction:column;justify-content:space-evenly;gap:1px;pointer-events:none;z-index:2}
+.marker-left{left:-3px;align-items:flex-start}
+.marker-right{right:-3px;align-items:flex-end}
+.marker-badge{display:flex;align-items:center;justify-content:center;gap:2px;flex:none;min-width:var(--marker-size,16px);height:var(--marker-size,16px);padding:1px 2px;border:1px solid #999;border-radius:4px;background:#161617;color:#fff;font-style:normal;line-height:1;white-space:nowrap;font-size:10px}
+.marker-badge .marker-svg,.marker-badge>svg{width:calc(var(--marker-size,16px) - 4px);height:calc(var(--marker-size,16px) - 4px);flex:none}
+.marker-badge.marker-interactive{pointer-events:auto;cursor:pointer}
+.marker-badge.marker-charge{font-variant-numeric:tabular-nums;font-size:9px}
+.marker-top{position:absolute;top:-5px;left:50%;transform:translateX(-50%);height:20px;min-width:20px;border-radius:50%;z-index:2;pointer-events:none}
+.marker-top .marker-svg{width:15px;height:15px}
+.card.is-blocked .art-crop,.card.is-blocked .token-art,.card.is-blocked:not(.hasimg)>span{filter:grayscale(1)}
+#sheet .marker-editor textarea{height:125px;min-height:90px;resize:vertical;font:inherit;margin-top:6px;white-space:pre-wrap}
+#sheet .marker-charge-edit{display:grid;grid-template-columns:42px minmax(0,1fr) 42px;gap:8px;align-items:center;margin:12px 0}
+#sheet .marker-charge-edit input{min-width:0;width:100%;margin:0;text-align:center;font-size:18px;font-variant-numeric:tabular-nums}
+#sheet .marker-charge-edit .act{text-align:center;font-size:20px;padding:0;min-height:42px}
+#sheet .marker-editor-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#sheet .marker-editor-actions .act{text-align:center}
+@media (orientation:landscape) and (max-height:560px){#field .card.with-markers{--marker-size:14px}}
+/* Native cutout geometry: reclaim the whole edge, not the whole safe band. */
+:root.cutout-free-left{padding-left:0}
+:root.cutout-free-right{padding-right:0}
+:root.cutout-sides :is(#abf,#ald,#aar,#acz,#handWrap){padding-left:var(--cutout-left,0px);padding-right:var(--cutout-right,0px)}
+:root.cutout-sides .area .untap{right:calc(6px + var(--cutout-right,0px))}
+:root.cutout-sides :is(#hud,#bar){padding-left:calc(10px + var(--cutout-left,0px));padding-right:calc(10px + var(--cutout-right,0px))}
+@media (orientation:landscape) and (max-height:560px){
+  :root.cutout-sides :is(#hud,#bar){padding-left:calc(8px + var(--cutout-left,0px));padding-right:calc(8px + var(--cutout-right,0px))}
+  /* Bottom-sheet controls remain in the system safe area. */
+  :root.cutout-sides body:not(.start-home):not(.deck-manager):not(.mull-open) #sheet{padding-left:calc(14px + env(safe-area-inset-left,0px));padding-right:calc(14px + env(safe-area-inset-right,0px))}
+}
+/* On a sufficiently wide portrait screen, split the 7 life/history controls around the actual notch. */
+:root.cutout-top-split{padding-top:0}
+:root.cutout-top-split body::before{height:0}
+:root.cutout-top-split #hud{
+  display:grid;grid-template-columns:repeat(3,minmax(0,calc(var(--cutout-hud-left)/3))) var(--cutout-hud-gap) repeat(4,minmax(0,calc(var(--cutout-hud-right)/4)));
+  grid-template-rows:minmax(36px,1fr);gap:0;justify-items:center;align-items:center;padding:4px 0;min-height:calc(var(--cutout-hud-depth) + 8px)
+}
+:root.cutout-top-split #hud .life,:root.cutout-top-split #turn{display:contents}
+:root.cutout-top-split #hud .life>:nth-child(1){grid-area:1/1}
+:root.cutout-top-split #hud .life>:nth-child(2){grid-area:1/2}
+:root.cutout-top-split #hud .life>:nth-child(3){grid-area:1/3}
+:root.cutout-top-split #hud .life>:nth-child(4){grid-area:1/5}
+:root.cutout-top-split #hud .life>:nth-child(5){grid-area:1/6}
+:root.cutout-top-split #turn>:nth-child(1){grid-area:1/7}
+:root.cutout-top-split #turn>:nth-child(2){grid-area:1/8}
+:root.cutout-top-split #hud .lb{min-width:34px;width:min(40px,100%);height:36px;padding:0;font-size:13px}
+:root.cutout-top-split #life{min-width:0;width:100%;font-size:26px;line-height:1.1}
+
+
+/* Compact landscape touch menus: half-screen popovers, not full-width sheets. */
+@media (orientation:landscape) and (max-height:560px) and (pointer:coarse){
+  :root{
+    --context-env-left:env(safe-area-inset-left,0px);
+    --context-env-right:env(safe-area-inset-right,0px);
+    --context-env-top:env(safe-area-inset-top,0px);
+    --context-env-bottom:env(safe-area-inset-bottom,0px);
+  }
+  :root body:not(.start-home):not(.deck-manager):not(.mull-open) #sheet,
+  :root.cutout-sides body:not(.start-home):not(.deck-manager):not(.mull-open) #sheet{
+    left:8px;top:8px;right:auto;bottom:auto;
+    width:min(50vw,calc(100vw - 16px - var(--context-left,0px) - var(--context-right,0px)));
+    max-height:calc(100dvh - 16px - var(--context-top,0px) - var(--context-bottom,0px));
+    padding:12px;border-radius:12px;border:1px solid var(--edge);
+    box-shadow:0 8px 28px #0008;overflow-x:hidden;overscroll-behavior:contain;
+  }
+  body:not(.start-home):not(.deck-manager):not(.mull-open) #sheet .grid{
+    grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;
+  }
+  body:not(.start-home):not(.deck-manager):not(.mull-open) #sheet .act{
+    min-width:0;min-height:40px;padding:6px 8px;overflow-wrap:anywhere;
+  }
+  body:not(.start-home):not(.deck-manager):not(.mull-open) #sheet textarea{height:150px}
+}
+
+</style>
+<style>#forjaSplash{position:fixed;inset:0;z-index:2147483647;background:#18181b;color:white;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;font-family:system-ui,sans-serif}#forjaSplash svg{width:min(150px,32vw,30vh);height:auto}#forjaSplash strong{font-size:28px;letter-spacing:1px}#forjaSplash small{color:#aaa}#forjaSplash p{color:#ccc;animation:forjaPulse 1.2s ease-in-out infinite}#forjaSplash button[hidden]{display:none}#forjaSplash button{padding:10px;background:#333;border:1px solid #888;border-radius:6px}@keyframes forjaPulse{50%{opacity:.45}}@media(prefers-reduced-motion:reduce){#forjaSplash p{animation:none}}</style></head>
+<body><div id="forjaSplash" role="status"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><path d="M16 54 H105 L94 66 H78 L72 78 L79 87 H91 V95 H32 V87 H44 L50 77 L43 67 H32 Z" fill="white"/><g transform="rotate(-35 61 35)" fill="white"><rect x="56" y="22" width="10" height="32" rx="2"/><rect x="38" y="13" width="46" height="18" rx="3"/></g><path d="M87 38 L92 30 M94 45 L104 41 M33 40 L26 34" stroke="white" stroke-width="3" stroke-linecap="round"/></svg><strong>FORJA PLAY</strong><small>Versão <span id="forjaVersion">1.0.0</span></small><p id="forjaLoading">Carregando...</p><button id="forjaRetry" hidden> Tentar novamente </button></div>
+<div id="hud">
+  <div class="life">
+    <button class="lb" data-l="-5">−5</button><button class="lb" data-l="-1">−1</button>
+    <button id="life" aria-label="Edit life total">40</button>
+    <button class="lb" data-l="1">+1</button><button class="lb" data-l="5">+5</button>
+  </div>
+  <div id="turn"><button class="lb" data-t="undo" title="Desfazer" aria-label="Desfazer"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9 9 0 0 0-6.7 3L3 8M3 3v5h5M12 7v5l4 2"/></svg></button><button class="lb" data-t="redo" title="Refazer" aria-label="Refazer"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7a9 9 0 1 0 1 9M21 3v5h-5"/></svg></button></div>
+</div>
+<div id="field">
+  <div id="battleRow">
+  <section class="area" id="abf"><h3 id="lbBf">campo</h3><button class="untap" data-u="bf">VIRAR</button><div class="cards" id="bf"></div></section>
+  <div id="artifactResize" role="separator" aria-label="Redimensionar painel de artefatos" aria-orientation="vertical" tabindex="0"></div>
+  <div id="side">
+    <section class="area" id="aar"><h3 id="lbAr">Artefatos</h3><button class="untap" data-u="ar">VIRAR</button><div class="cards" id="ar"></div></section>
+    </div>
+  </div>
+  <div id="low"><section class="area" id="ald"><h3 id="lbLd">terrenos</h3><button class="untap" data-u="ld">VIRAR</button><div class="cards" id="ld"></div></section><section class="area" id="acz"><h3 id="lbCz">Zona de comando</h3><div class="cards" id="cz"></div></section></div>
+</div>
+
+<div id="bar">
+  <button id="hint" class="chip zone-icon" title="Recolher mão" aria-label="Recolher mão" aria-expanded="true" aria-controls="handWrap"><svg viewBox="0 0 22 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3l7 6 7-6"/></svg></button>
+  <button class="chip draw zone-icon" data-t="draw" title="Comprar uma carta" aria-label="Comprar uma carta"><span class="draw-icon" aria-hidden="true"></span></button>
+  <button class="chip zone-icon" data-t="lib" id="cLib" title="Deck" aria-label="Deck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="13" height="15" rx="2"/><path d="M7 4h11a2 2 0 0 1 2 2v12M10 1h11a2 2 0 0 1 2 2v12"/></svg><span>0</span></button>
+  <button class="chip zone-icon" data-t="gy" id="cGy" title="Cemitério" aria-label="Cemitério">cemitério</button>
+  <button class="chip zone-icon" data-t="ex" id="cEx" title="Exílio" aria-label="Exílio">exílio</button>
+  
+  <button class="chip zone-icon more" data-t="more" title="Outras opções" aria-label="Outras opções"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+</div>
+
+<div id="handWrap"><div id="handScroll" role="scrollbar" aria-label="Rolar mão" aria-controls="hand" aria-orientation="horizontal" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0"><div id="handThumb"></div></div><div id="hand"></div></div>
+<div id="veil"></div>
+<div id="cardViewer" role="dialog" aria-modal="true" aria-label="Visualizar carta" hidden><button id="cardViewerClose" aria-label="Fechar">×</button><section id="cardViewerMarkers" aria-label="Marcadores ativos" hidden><ul id="cardViewerMarkerList"></ul></section><img alt=""><section id="cardViewerMessage" aria-labelledby="cardViewerMessageTitle" hidden><h3 id="cardViewerMessageTitle">Mensagem</h3><p id="cardViewerMessageText"></p></section></div>
+<div id="sheet"></div>
+<div id="toast"></div>
+<script src="js/deck-storage.js"></script>
+<script src="js/deck-downloader.js"></script>
+<script src="js/deck-builder.js"></script>
+<script>
+var $=function(s){return document.querySelector(s)};
+var S=null,hist=[],uid=0,libN=null,px=0,py=0,tapT=0,tapId=0,redo=[],IMG={},BAD={},CURDECK=null,GH_REPO='';
+// Resize artifacts independently from the commander zone.
+(function(){
+  var handle=$('#artifactResize'), row=$('#battleRow'), side=$('#side'), active=null;
+  function resize(w){var available=row.clientWidth-handle.offsetWidth;var min=Math.min(80,available/2),max=Math.max(min,available-100);w=Math.round(Math.max(min,Math.min(max,w)));row.style.setProperty('--artifacts-width',w+'px');handle.setAttribute('aria-valuemin',Math.round(min));handle.setAttribute('aria-valuemax',Math.round(max));handle.setAttribute('aria-valuenow',w)}
+  handle.addEventListener('pointerdown',function(e){if(e.button!==0||!e.isPrimary)return;e.preventDefault();active=e.pointerId;handle.setPointerCapture(active);resize(row.getBoundingClientRect().right-e.clientX-handle.offsetWidth/2)});
+  handle.addEventListener('pointermove',function(e){if(e.pointerId===active)resize(row.getBoundingClientRect().right-e.clientX-handle.offsetWidth/2)});
+  function stop(e){if(e.pointerId===active)active=null}
+  handle.addEventListener('pointerup',stop);handle.addEventListener('pointercancel',stop);handle.addEventListener('lostpointercapture',stop);
+  handle.addEventListener('keydown',function(e){if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();resize(side.offsetWidth+(e.key==='ArrowLeft'?20:-20))}});
+  window.addEventListener('resize',function(){if(row.style.getPropertyValue('--artifacts-width'))resize(side.offsetWidth)});
+})();
+var NAMES={lib:'deck',gy:'cemitério',ex:'exílio',hand:'mão',bf:'campo',ld:'terrenos',ar:'artefatos',tr:'lixo',cz:'commando'};
+var SAMPLE="3 Lightning Bolt\n4 Goblin Guide\n4 Monastery Swiftspear\n4 Eidolon of the Great Revel\n4 Lava Spike\n4 Rift Bolt\n4 Skullcrack\n4 Boros Charm\n4 Searing Blaze\n4 Light Up the Stage\n20 Mountain";
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
+function parse(t){var out=[],m;out.cmd=[];
+  t.split('\n').forEach(function(l){l=l.trim();
+    if(!l||/^(\/\/|#)/.test(l))return;
+    if(/^\[?(commander|command zone)\]?$/i.test(l)){out.mode='c';return}
+    if(/^\[?(deck|main(deck)?)\]?$/i.test(l)){out.mode='';out.stop=0;return}
+    if(/^\[?companion\]?$/i.test(l)){out.mode='x';return}
+    if(/^\[?(sideboard|side|maybeboard)/i.test(l)){out.stop=1;return}
+    if(out.stop)return;
+    var tagged=/^\[Commander\]\s+/i.test(l);if(tagged)l=l.replace(/^\[Commander\]\s+/i,'');
+    m=l.match(/^(\d+)x?\s+(.+)$/);var n=m?+m[1]:1,name=(m?m[2]:l).replace(/\s+\([A-Za-z0-9]{2,6}\)(\s+\S+)?$/,'').trim();
+    if(out.mode!=='x')for(var i=0;i<Math.min(n,100);i++)(tagged||out.mode==='c'?out.cmd:out).push(name)});
+  return out}
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+function nk(s){return String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'')}
+function im(c){return c.img&&!BAD[c.img]?c.img:''}
+function imgFor(name){var k=nk(name),k2=nk(name.split(' // ')[0]),u=IMG[k]||IMG[k2];if(u)return u;
+  for(var f in IMG){if(f.indexOf(k2)===0&&f.length-k2.length<=8)return IMG[f]}return ''}
+function ghInfo(){
+  // Detect native Capacitor environment
+  if (window.Capacitor && window.Capacitor.isNativePlatform()) {
+    return {
+      o: 'wwdititis',
+      r: 'forja-play'
+    };
+  }
+  if(GH_REPO){var a=GH_REPO.split('/');return{o:a[0],r:a[1]}}
+  var h=location.hostname;if(!/\.github\.io$/.test(h))return null;var p=location.pathname.split('/').filter(Boolean);
+  return{o:h.split('.')[0],r:(p[0]&&!/\.html?$/.test(p[0]))?p[0]:h}}
+var GHC={};
+function ghList(path){if(GHC[path])return Promise.resolve(GHC[path]);var g=ghInfo();if(!g)return Promise.reject(new Error('not on GitHub Pages'));
+  return fetch('https://api.github.com/repos/'+g.o+'/'+g.r+'/contents/'+path.split('/').map(encodeURIComponent).join('/')).then(function(r){if(!r.ok)throw new Error('GitHub '+r.status);return r.json()}).then(function(j){GHC[path]=j;return j})}
+function loadFolder(f){return ghList('decks/'+f).then(function(items){
+  var base='decks/'+encodeURIComponent(f)+'/',names=[];IMG={};
+  items.forEach(function(x){if(x.type!=='file'||!/\.webp$/i.test(x.name))return;var b=x.name.replace(/\.webp$/i,''),u=x.download_url||base+encodeURIComponent(x.name),s=nk(b.split(/\/\/|__/)[0]);
+    IMG[nk(b)]=u;if(!IMG[s])IMG[s]=u;names.push(b.replace(/[_-]+/g,' ').replace(/\b\w/g,function(m){return m.toUpperCase()}))});
+  var t=items.filter(function(x){return /^deck(list)?\.txt$/i.test(x.name)})[0];
+  if(!t){names.cmd=[];CURDECK=names;return}
+  return fetch(t.download_url).then(function(r){if(!r.ok)throw new Error('deck.txt');return r.text()}).then(function(txt){CURDECK=parse(txt)})})}
+function pickFolder(f){if(!startup)close();toast('Loading '+f+'\u2026');
+  loadFolder(f).then(function(){store('folder',f);newGame(CURDECK)}).catch(function(){toast('Could not load '+f)})}
+// Local deck import: browsers require permission to read a directory on disk.
+var LOCAL=location.protocol==='file:', LOCAL_FILES={};
+function localDeckPicker(){
+  sheet('Escolha pasta de decks','<p class="note">Selecione a pasta de decks ao lado de index.html.</p><input id="localFiles" type="file" webkitdirectory multiple><div id="dk"></div><button class="act" id="pt">Insira deck list</button>');
+  $('#pt').onclick=textDeckSheet;
+  $('#localFiles').onchange=function(e){
+    LOCAL_FILES={};
+    Array.from(e.target.files).forEach(function(file){
+      var parts=file.webkitRelativePath.split('/');
+      if(parts.length!==3)return;
+      (LOCAL_FILES[parts[1]]||(LOCAL_FILES[parts[1]]=[])).push(file);
+    });
+    var fs=Object.keys(LOCAL_FILES).sort();
+    $('#dk').innerHTML=fs.length?'<div class="grid">'+fs.map(function(f){return '<button class="act" data-local="'+esc(f)+'">'+esc(f)+'</button>'}).join('')+'</div>':'<p class="note">No deck subfolders found.</p>';
+    $('#dk').querySelectorAll('[data-local]').forEach(function(b){b.onclick=function(){pickLocalFolder(b.dataset.local)}});
+  };
+}
+function pickLocalFolder(f){
+  var files=LOCAL_FILES[f], names=[], images={};
+  files.forEach(function(file){
+    if(!/\.(webp|png|jpe?g)$/i.test(file.name))return;
+    var b=file.name.replace(/\.(webp|png|jpe?g)$/i,''),u=URL.createObjectURL(file),k=nk(b.split(/\/\/|__/)[0]);
+    images[nk(b)]=u;if(!images[k])images[k]=u;
+    names.push(b.replace(/[_-]+/g,' '));
+  });
+  var t=files.find(function(file){return /^deck(list)?\.txt$/i.test(file.name)});
+  (t?t.text().then(parse):Promise.resolve(names)).then(function(n){
+    if(!n.length&&!(n.cmd||[]).length)throw new Error('Empty deck');
+    IMG=images;BAD={};CURDECK=n;store('folder',f);close();newGame(n);
+  }).catch(function(){toast('Could not load '+f)});
+}
+function deckSheet(){
+  if(window.Capacitor?.isNativePlatform()){managerMenu();return}
+  if(LOCAL){localDeckPicker();return}
+  sheet('Escolha um deck','<div id="dk"><p class="note">Loading decks\u2026</p></div><div class="grid"><button class="act" id="pt">Paste deck list</button></div>');
+  $('#pt').onclick=textDeckSheet;
+  ghList('decks').then(function(j){var el=$('#dk');if(!el)return;
+    var fs=j.filter(function(x){return x.type==='dir'}).map(function(x){return x.name});
+    if(!fs.length){el.innerHTML='<p class="note">No folders found inside decks.</p>';return}
+    el.innerHTML='<div class="grid" style="margin-bottom:10px">'+fs.map(function(f){return '<button class="act'+(store('folder')===f?' p':'')+'" data-f="'+esc(f)+'">'+esc(f)+'</button>'}).join('')+'</div>';
+    el.querySelectorAll('[data-f]').forEach(function(b){b.onclick=function(){pickFolder(b.dataset.f)}})
+  }).catch(function(){var el=$('#dk');if(el)el.innerHTML='<p class="note">Could not read the decks folder. Deck folders load when this page is hosted on GitHub Pages next to the decks folder. You can still paste a deck list.</p>'})}
+function clearCardMarkers(c){c.abilities=[];delete c.charge;delete c.message}
+function mk(name){var o={id:++uid,name:name},u=imgFor(name);if(u)o.img=u;return o}
+function snap(){redo=[];hist.push(JSON.stringify(S));if(hist.length>40)hist.shift()}
+function toast(t){var e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(function(){e.style.display='none'},2200)}
+function newGame(names){startup=false;forjaAwake(true);$('#handWrap').hidden=false;document.body.classList.remove('hand-collapsed');$('#hint').setAttribute('aria-expanded','true');$('#hint').title='Recolher mão';$('#hint').setAttribute('aria-label','Recolher mão');S={lib:shuffle(names.map(mk)),hand:[],bf:[],ld:[],ar:[],tr:[],gy:[],ex:[],cz:(names.cmd||[]).map(function(n){var c=mk(n);c.cmd=1;return c}),life:40,turn:1,mull:0,mullPending:true};hist=[];redo=[];draw(7,1);render();mulliganMenu()}
+function draw(n,quiet){for(var i=0;i<n;i++){if(!S.lib.length){if(!quiet)toast('Deck vazio');break}S.hand.push(S.lib.shift())}}
+function find(id){for(var z in NAMES){var a=S[z],i=a.findIndex(function(c){return c.id==id});if(i>-1)return{c:a[i],z:z,i:i}}}
+function mv(c,from,to,pos){var a=S[from];a.splice(a.indexOf(c),1);
+  var inP=to==='bf'||to==='ld'||to==='ar';
+  if(c.token&&!inP)return;
+  c.tapped=false;if(!inP){c.n=0;c.pt='';clearCardMarkers(c)}
+  if((to==='lib'&&pos==='top')||(to==='bf'&&c.cmd))S[to].unshift(c);else S[to].push(c)}
+function cmdCards(){var o=[];for(var z in NAMES)S[z].forEach(function(c){if(c.cmd)o.push(c)});return o.sort(function(a,b){return a.id-b.id})}
+function untapAll(){S.bf.concat(S.ld,S.ar).forEach(function(c){c.tapped=false})}
+var CROWN="<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m2 8 5 5 5-9 5 9 5-5-3 12H5Z\"/><path d=\"M5 17h14\"/></svg>";
+var SKULL="<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 2a9 9 0 0 0-9 9c0 3 2 5 5 6v4h8v-4c3-1 5-3 5-6a9 9 0 0 0-9-9Z\"/><circle cx=\"8.5\" cy=\"10\" r=\"1.5\"/><circle cx=\"15.5\" cy=\"10\" r=\"1.5\"/><path d=\"M12 14v1m-2 3v3m4-3v3\"/></svg>", BAN="<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"m5.6 5.6 12.8 12.8\"/></svg>", TOP="<svg viewBox=\"0 0 80 76\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"29\" y=\"19\" width=\"33\" height=\"44\" rx=\"4\"/><path d=\"M35 14 H64 Q68 14 68 18 V55 M41 9 H70 Q74 9 74 13 V49 M15 51 V23 M8 30 L15 23 L22 30\"/></svg>", BOTTOM="<svg viewBox=\"0 0 80 76\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"6\" y=\"19\" width=\"33\" height=\"44\" rx=\"4\"/><path d=\"M12 14 H41 Q45 14 45 18 V55 M18 9 H47 Q51 9 51 13 V49 M65 23 V51 M58 44 L65 51 L72 44\"/></svg>";
+function render(){
+  $('#life').textContent=S.life;
+  ['bf','ld','ar'].forEach(function(z){var b=document.querySelector('[data-u="'+z+'"]');b.textContent=S[z].length&&S[z].every(function(c){return c.tapped})?'DESVIRAR':'VIRAR';b.disabled=!S[z].length});
+  $('#bf').innerHTML=S.bf.length?S.bf.map(function(c){return card(c,'bf')}).join(''):'<p class="empty">Arraste cartas para cá.</p>';
+  $('#ld').innerHTML=S.ld.length?S.ld.map(function(c){return card(c,'ld')}).join(''):'<p class="empty">Arraste terrenos para cá.</p>';
+  $('#lbBf').innerHTML='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/></svg>'+'Campo de batalha · '+S.bf.length;$('#lbLd').innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m1 21 8-15 5 9 3-5 6 11Z M6 12l3 2 3-2 M15 14l2 2 2-2"/></svg>'+'Terrenos · '+S.ld.length;$('#lbCz').innerHTML=CROWN+'Zona de comando';
+  $('#ar').innerHTML=S.ar.length?S.ar.map(function(c){return card(c,'ar')}).join(''):'<p class="empty">Arraste artefatos</p>';
+  $('#lbAr').innerHTML='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a6 6 0 0 1-7.9 7.9l-7.8 7.8a2.1 2.1 0 0 1-3-3l7.8-7.8a6 6 0 0 1 7.9-7.9Z"/></svg>'+'Artefatos · '+S.ar.length;
+  var cm=cmdCards();$('#acz').style.display='';
+  $('#cz').innerHTML=cm.map(function(c){return card(c,'cz',S.cz.indexOf(c)<0)}).join('');
+  
+  
+  $('#hand').innerHTML=S.hand.length?S.hand.map(function(c){return card(c,'hand')}).join(''):'<p class="empty">Mão vazia</p>';
+  requestAnimationFrame(updateHandScroll);$('#cLib span').textContent=S.lib.length;$('#cLib').setAttribute('aria-label','Deck: '+S.lib.length);$('#cGy').innerHTML=SKULL+'<span>'+S.gy.length+'</span>';$('#cGy').setAttribute('aria-label','Cemitério: '+S.gy.length);$('#cEx').innerHTML=BAN+'<span>'+S.ex.length+'</span>';$('#cEx').setAttribute('aria-label','Exílio: '+S.ex.length)}
+var MAG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/></svg>';
+var MARKERS=[["Atropelar","atropelar","left"],["Resistência à magia","resistencia_a_magia","right"],["Indestrutível","indestrutivel","right"],["Voar","voar","left"],["Alcance","alcance","left"],["Ímpeto","impeto","right"],["Imbloqueável","imbloqueavel","top"],["Bloqueado","","right"],["Vigilância","vigilancia","left"],["Carga","carga","left"],["Vínculo com a vida","vinculo_vida","right"],["Ativar habilidade","ativar_habilidade","left"],["Mensagem","mensagem","right"]];
+function isPlayZone(z){return z==='bf'||z==='ld'||z==='ar'}
+function markerCharge(c){return Number.isSafeInteger(c.charge)&&c.charge>0?c.charge:0}
+function markerActive(c,a){
+  if(a[0]==='Carga')return markerCharge(c)>0;
+  if(a[0]==='Mensagem')return typeof c.message==='string'&&c.message.trim().length>0;
+  return (c.abilities||[]).includes(a[0]);
+}
+function markerIcon(a){
+  return a[1]?'<div class="marker-svg" style="--marker-url:url(icons/'+a[1]+'.svg)" aria-hidden="true"></div>':BAN;
+}
+function activeMarkers(c){return MARKERS.filter(function(a){return markerActive(c,a)})}
+function markerRows(items){return Math.max(items.filter(function(a){return a[2]==='left'}).length,items.filter(function(a){return a[2]==='right'}).length)}
+function cardMarkers(c,items){
+  function badge(a){
+    var label=a[0],extra=label==='Carga'?' x'+markerCharge(c):'';
+    var action=label==='Carga'?'charge':label==='Mensagem'?'message':'';
+    return '<div class="marker-badge'+(a[2]==='top'?' marker-top':'')+(action?' marker-interactive marker-'+action:'')+'"'+(action?' data-marker="'+action+'"':'')+' title="'+esc(label+extra)+'" aria-label="'+esc(label+extra)+'">'+markerIcon(a)+extra+'</div>';
+  }
+  function stack(side){
+    var group=items.filter(function(a){return a[2]===side});
+    return group.length?'<div class="marker-stack marker-'+side+'">'+group.map(badge).join('')+'</div>':'';
+  }
+  return stack('left')+stack('right')+items.filter(function(a){return a[2]==='top'}).map(badge).join('');
+}
+var TOKEN_ART='<div class="token-art"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 2l9 5v10l-9 5-9-5V7Z"/><path d="M12 7v10M7 12h10"/></svg></div>';
+function card(c,z,g){
+  var markers=!g&&isPlayZone(z)?activeMarkers(c):[];
+  var blocked=markers.some(function(a){return a[0]==='Bloqueado'});
+  // Blocked is shown by the grayscale art itself; keep it in the menu and viewer only.
+  markers=markers.filter(function(a){return a[0]!=='Bloqueado'});
+  return '<button class="card'+(g?' ghost':'')+(c.tapped&&!g?' tapped':'')+(c.token?' token':'')+(im(c)?' hasimg':'')+(markers.length?' with-markers':'')+(blocked?' is-blocked':'')+'"'+(markers.length?' style="--marker-rows:'+markerRows(markers)+'"':'')+' data-z="'+z+'" data-id="'+c.id+'"><span>'+esc(c.name)+'</span>'+(im(c)?'<div class="art-crop"><img src="'+esc(im(c))+'" alt="" draggable="false"></div>':(c.token&&z!=='hand'?TOKEN_ART:''))+'<div class="card-name-label">'+esc(c.name)+'</div>'+(im(c)?'<div class="card-view-shortcut" title="Visualizar carta">'+MAG+'</div>':'')+(markers.length?cardMarkers(c,markers):'')+(!g&&c.pt?'<i>'+esc(c.pt)+'</i>':'')+(!g&&c.n?'<b>x'+c.n+'</b>':'')+'</button>';
+}
+function compactLandscapeContext(){
+  return matchMedia('(orientation:landscape) and (max-height:560px) and (pointer:coarse)').matches;
+}
+function contextSheetIsOpen(){
+  var c=document.body.classList;
+  return c.contains('open')&&!c.contains('start-home')&&!c.contains('deck-manager')&&!c.contains('mull-open');
+}
+function contextPopupPosition(W,H,w,h,x,y,safe){
+  var left=8+safe.left,right=W-8-safe.right,top=8+safe.top,bottom=H-8-safe.bottom;
+  // Keep the touched card visible when there is enough room on either side.
+  var preferred=x+8;
+  if(preferred+w>right&&x-8-w>=left)preferred=x-8-w;
+  return {left:Math.max(left,Math.min(preferred,right-w)),top:Math.max(top,Math.min(y+8,bottom-h))};
+}
+function place(){var s=$('#sheet'),compact=compactLandscapeContext();
+  if(!compact&&!matchMedia('(min-width:900px) and (hover:hover), (min-width:600px) and (min-height:600px) and (pointer:coarse), (min-width:960px) and (pointer:coarse)').matches){s.style.left=s.style.top='';return}
+  var W=innerWidth,H=innerHeight;
+  var insetL=0,insetR=0;
+  if(typeof cutoutState!=='undefined'&&cutoutState&&Math.abs(W-cutoutState.width)<=1&&Math.abs(H-cutoutState.height)<=1){
+    cutoutState.left.forEach(function(r){insetL=Math.max(insetL,Math.ceil(r.right+10))});
+    cutoutState.right.forEach(function(r){insetR=Math.max(insetR,Math.ceil(W-r.left+10))});
+  }
+  if(compact){
+    var rootStyle=getComputedStyle(document.documentElement);
+    function systemInset(side){return Math.max(0,Math.ceil(parseFloat(rootStyle.getPropertyValue('--context-env-'+side))||0))}
+    var safe={left:Math.max(insetL,systemInset('left')),right:Math.max(insetR,systemInset('right')),top:systemInset('top'),bottom:systemInset('bottom')};
+    Object.keys(safe).forEach(function(side){s.style.setProperty('--context-'+side,safe[side]+'px')});
+    var pos=contextPopupPosition(W,H,s.offsetWidth,s.offsetHeight,px||W/2,py||H/2,safe);
+    s.style.left=pos.left+'px';s.style.top=pos.top+'px';return;
+  }
+  var w=s.offsetWidth,h=s.offsetHeight,x=(px||W/2)+8,y=(py||H/2)+8;
+  s.style.left=Math.max(8+insetL,Math.min(x,W-w-8-insetR))+'px';s.style.top=Math.max(8,Math.min(y,H-h-8))+'px'}
+window.addEventListener('resize',function(){if(contextSheetIsOpen())requestAnimationFrame(function(){if(contextSheetIsOpen())place()})});
+function sheet(title,html,headerAction){document.body.classList.remove('start-home','mull-open','deck-manager');$('#sheet').innerHTML=headerAction?'<div class="sheet-card-header"><h2>'+esc(title)+'</h2>'+headerAction+'</div>'+html:'<h2>'+esc(title)+'</h2>'+html;document.body.classList.add('open');place()}
+function close(){document.body.classList.remove('open','start-home','mull-open','deck-manager')}
+var acts=[];
+function actBtn(label,fn,cls){acts.push(fn);return '<button class="act '+(cls||'')+'" data-a="'+(acts.length-1)+'">'+esc(label)+'</button>'}
+function iconAct(label,icon,fn){acts.push(fn);return '<button class="act icon-act" title="'+esc(label)+'" aria-label="'+esc(label)+'" data-a="'+(acts.length-1)+'">'+icon+'</button>'}
+function run(fn,keep){snap();fn();if(!keep)close();render()}
+function viewerMarkerList(c){
+  return activeMarkers(c).map(function(a){var label=a[0]+(a[0]==='Carga'?' x'+markerCharge(c):'');return '<li class="viewer-marker">'+markerIcon(a)+'<span>'+esc(label)+'</span></li>'}).join('');
+}
+function viewCard(c){
+  var u=im(c);if(!u){toast('Imagem indisponível');return}
+  clearTimeout(tapT);tapT=0;if(!document.body.classList.contains('mull-open'))close();
+  var v=$('#cardViewer'),markers=$('#cardViewerMarkers'),list=$('#cardViewerMarkerList'),message=$('#cardViewerMessage'),text=$('#cardViewerMessageText');
+  list.innerHTML=viewerMarkerList(c);markers.hidden=!list.firstElementChild;markers.scrollTop=0;
+  var note=typeof c.message==='string'?c.message.trim():'';
+  text.textContent=note;message.hidden=!note;message.scrollTop=0;
+  v.classList.toggle('has-details',!markers.hidden||!message.hidden);v.classList.toggle('has-message',!message.hidden);
+  v.querySelector('img').alt=c.name;v.querySelector('img').src=u;v.hidden=false;$('#cardViewerClose').focus();
+}
+function closeViewer(){
+  var v=$('#cardViewer');v.hidden=true;v.classList.remove('has-details','has-message');$('#cardViewer img').removeAttribute('src');
+  $('#cardViewerMarkerList').innerHTML='';$('#cardViewerMarkers').hidden=true;
+  $('#cardViewerMessageText').textContent='';$('#cardViewerMessage').hidden=true;
+}
+$('#cardViewer').addEventListener('click',function(e){if(e.target.closest('#cardViewerMarkers,#cardViewerMessage'))return;closeViewer()});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!$('#cardViewer').hidden){e.preventDefault();closeViewer()}});
+function viewAct(c){acts.push(function(){viewCard(c)});return '<button class="act view-act" title="Visualizar carta" aria-label="Visualizar carta" data-a="'+(acts.length-1)+'">'+MAG+'</button>'}
+var TRASH='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg>';
+var COPYPLUS='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M5 16H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v1M14.5 11.5v6M11.5 14.5h6"/></svg>';
+var HAND='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 11V7a2 2 0 0 0-4 0v3M14 10V4a2 2 0 0 0-4 0v6M10 9V6a2 2 0 0 0-4 0v8l-1.5-1.5a2 2 0 0 0-3 2.6l4 5A6 6 0 0 0 10 22h5a7 7 0 0 0 7-7v-4a2 2 0 0 0-4 0v2"/></svg>';
+var PLUSCOUNTER='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12h8M12 8v8"/></svg>';
+var MINUSCOUNTER='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></svg>';
+function cardSheet(c,z,back){acts=[];var zoneMove=['ex','lib','gy'].includes(z);var h='<div class="grid'+(zoneMove?' zone-move-actions':'')+'">';
+  if(['bf','ld','ar'].indexOf(z)>=0){
+    h+=iconAct('Adicionar marcador x1',PLUSCOUNTER+' x1',function(){run(function(){c.n=(c.n||0)+1})});
+    h+=iconAct('Remover marcador x1',MINUSCOUNTER+' x1',function(){run(function(){c.n=(c.n||0)-1})});
+    h+=iconAct('Poder/Resistência','+1/+1',function(){ptSheet(c)});
+    h+=iconAct('Criar cópia',COPYPLUS,function(){run(function(){var k=mk(c.name);k.token=1;S[z].push(k)})});
+  }
+  if(['ex','lib','gy'].includes(z))h+=iconAct('Mover para a mão',HAND,function(){run(function(){mv(c,z,'hand')})});
+  if(zoneMove&&z==='gy')h+='<span></span>';
+  if(z!=='gy')h+=iconAct('Mover para o cemitério',SKULL,function(){run(function(){mv(c,z,'gy')})});
+  if(c.cmd&&z!=='cz'&&!zoneMove)h+=iconAct('Mover para a zona de comando',CROWN,function(){run(function(){mv(c,z,'cz')})});
+  if(z!=='ex')h+=iconAct('Mover para o exílio',BAN,function(){run(function(){mv(c,z,'ex')})});
+  if(zoneMove&&z==='ex')h+='<span></span>';
+  if(zoneMove){h+='</div><div class="grid">';if(c.cmd&&z!=='cz')h+=iconAct('Mover para a zona de comando',CROWN,function(){run(function(){mv(c,z,'cz')})});}
+  if(c.token)h+=actBtn('Renomear token',function(){renameTokenSheet(c,z)});
+  if(c.token)h+=actBtn('deletar token',function(){run(function(){mv(c,z,'gy')})},'d');
+  h+='</div>';
+  h+='<div class="deck-end-actions">'+iconAct('Topo do deck',TOP,function(){run(function(){mv(c,z,'lib','top')})})+iconAct('Final do deck',BOTTOM,function(){run(function(){mv(c,z,'lib','bottom')})})+'</div>';
+  if(isPlayZone(z)){
+    h+='<h3 style="font-size:13px;margin:10px 0 4px">Marcadores</h3><div class="grid marker-grid">';
+    MARKERS.forEach(function(a){
+      var active=markerActive(c,a),i=acts.length;
+      acts.push(function(){
+        if(a[0]==='Carga'){chargeSheet(c,z);return}
+        if(a[0]==='Mensagem'){messageSheet(c,z);return}
+        var scroll=$('#sheet').scrollTop;
+        snap();c.abilities=c.abilities||[];
+        var j=c.abilities.indexOf(a[0]);if(j<0)c.abilities.push(a[0]);else c.abilities.splice(j,1);
+        render();cardSheet(c,z);$('#sheet').scrollTop=scroll;
+      });
+      h+='<button class="act marker-act'+(active?' active':'')+'" data-a="'+i+'" '+(a[0]==='Carga'||a[0]==='Mensagem'?'aria-haspopup="dialog"':'aria-pressed="'+active+'"')+'>'+markerIcon(a)+esc(a[0])+'</button>';
+    });
+    h+='</div>';
+  }
+  sheet(c.name,h,im(c)?viewAct(c):null)}
+function chargeSheet(c,z){
+  acts=[];
+  var original=markerCharge(c);
+  function changeCharge(){
+    var field=$('#markerChargeValue'),raw=field.value.trim(),n=Number(raw);
+    if(!/^\d+$/.test(raw)||!Number.isSafeInteger(n)||n<0||n>9999){toast('Informe um número inteiro entre 0 e 9999');return}
+    if(n!==original){snap();if(n)c.charge=n;else delete c.charge;render()}
+    cardSheet(c,z);
+  }
+  sheet('Carga · '+c.name,'<div class="marker-editor"><label for="markerChargeValue">Quantidade de cargas</label><div class="marker-charge-edit"><button class="act" id="markerChargeMinus" aria-label="Diminuir carga">−</button><input type="text" inputmode="numeric" pattern="[0-9]*" id="markerChargeValue" maxlength="4" value="'+(original||1)+'"><button class="act" id="markerChargePlus" aria-label="Aumentar carga">+</button></div><div class="marker-editor-actions">'+actBtn('Salvar',changeCharge,'p')+actBtn('Cancelar',function(){cardSheet(c,z)})+(original?actBtn('Remover carga',function(){snap();delete c.charge;render();cardSheet(c,z)},'d'):'')+'</div></div>');
+  function adjust(delta){var field=$('#markerChargeValue'),n=Number(field.value);if(!Number.isSafeInteger(n))n=0;field.value=Math.max(0,Math.min(9999,n+delta))}
+  $('#markerChargeMinus').onclick=function(){adjust(-1)};
+  $('#markerChargePlus').onclick=function(){adjust(1)};
+  $('#markerChargeValue').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();changeCharge()}});
+}
+function messageSheet(c,z){
+  acts=[];
+  var original=typeof c.message==='string'?c.message:'';
+  function saveMessage(){
+    var value=$('#markerMessageText').value.trim();
+    if(value!==original){snap();if(value)c.message=value;else delete c.message;render()}
+    cardSheet(c,z);
+  }
+  sheet('Mensagem · '+c.name,'<div class="marker-editor"><label for="markerMessageText">Texto da carta</label><textarea id="markerMessageText" placeholder="Digite uma anotação" maxlength="2000">'+esc(original)+'</textarea><div class="marker-editor-actions">'+actBtn('Salvar',saveMessage,'p')+actBtn('Cancelar',function(){cardSheet(c,z)})+(original?actBtn('Remover mensagem',function(){snap();delete c.message;render();cardSheet(c,z)},'d'):'')+'</div></div>');
+}
+function zoneSheet(z){var a=S[z].slice(),note='';
+  if(z==='lib'){acts=[];var h='<div class="seg">';[1,3,5,10,0].forEach(function(n){h+='<button class="chip'+(libN===n?' on':'')+'" data-n="'+n+'"'+(n===0?' title="Todas as cartas" aria-label="Todas as cartas"':'')+'>'+(n||'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="vertical-align:middle" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>')+'</button>'});h+='</div>';
+    if(libN===null){sheet(NAMES[z]+' ('+S[z].length+')',h);return}if(libN)a=a.slice(0,libN);note=h}
+  sheet(NAMES[z]+' ('+S[z].length+')',note+(a.length?a.map(function(c){return '<button class="row" data-z="'+z+'" data-id="'+c.id+'" data-from="zone">'+esc(c.name)+'</button>'}).join(''):'<p class="empty">Empty</p>'))}
+// London mulligan: first retry is free in multiplayer Commander.
+function mulliganCost(){return Math.max(0,S.mull-(cmdCards().length?1:0))}
+function takeMulligan(){
+  if(!S.mullPending)return;
+  if(mulliganCost()>=7){toast('Limite de mulligans atingido');return}
+  run(function(){var all=[];Object.keys(NAMES).forEach(function(z){all=all.concat(S[z]);S[z]=[]});
+    all.forEach(function(c){if(c.token)return;c.tapped=false;c.n=0;c.pt='';clearCardMarkers(c);S[c.cmd?'cz':'lib'].push(c)});
+    shuffle(S.lib);S.mull++;S.mullPending=true;draw(7,1);
+  });mulliganMenu();
+}
+function positionMulligan(){if(!document.body.classList.contains('mull-open'))return;var limit=$('#handWrap').getBoundingClientRect().top;document.body.style.setProperty('--mull-limit',limit+'px');document.body.style.setProperty('--mull-center',(limit/2)+'px');document.body.style.setProperty('--mull-height',Math.max(0,limit-16)+'px')}
+window.addEventListener('resize',positionMulligan);
+function mulliganMenu(){
+  acts=[];var n=Math.min(mulliganCost(),S.hand.length),pending=S.mullPending;
+  if(!pending)return;
+  var selected=[];
+  function show(){var h='<p class="note">Mulligans: '+S.mull+' · '+(n?'Selecione '+n+' carta(s) para o fundo do deck, na ordem desejada.':'Confira sua mão inicial e escolha se deseja mantê-la.')+'</p><div class="grid">';
+    if(n)S.hand.forEach(function(c){var i=selected.indexOf(c.id);h+='<button class="act '+(i>=0?'p':'')+'" data-mull="'+c.id+'">'+(i>=0?(i+1)+'. ':'')+esc(c.name)+'</button>'});
+    h+='</div><div class="grid" style="margin-top:10px"><button class="act p" id="keepMull" '+(selected.length!==n?'disabled':'')+'>Manter mão</button><button class="act" id="retryMull" '+(mulliganCost()>=7?'disabled':'')+'>'+(S.mull?'Novo mulligan':'Mulligan')+'</button></div>';
+    sheet('London Mulligan',h);document.body.classList.add('mull-open');positionMulligan();
+    $('#sheet').querySelectorAll('[data-mull]').forEach(function(b){b.onclick=function(){var id=+b.dataset.mull,i=selected.indexOf(id);if(i>=0)selected.splice(i,1);else if(selected.length<n)selected.push(id);show()}});
+    $('#keepMull').onclick=function(){if(selected.length!==n)return;run(function(){selected.forEach(function(id){var f=find(id);if(f&&f.z==='hand')mv(f.c,'hand','lib','bottom')});S.mullPending=false});hist=[];redo=[];render();toast('Mão mantida: '+S.hand.length+' cartas')};
+    $('#retryMull').onclick=takeMulligan;
+  }show();
+}
+function moreSheet(){acts=[];var h='<div class="grid">';
+  h+=actBtn('embaralhar deck',function(){run(function(){shuffle(S.lib)});toast('Deck embaralhado')});
+  h+=actBtn('+ token',tokenSheet);
+  
+  h+=actBtn('editar deck',deckSheet);
+  h+=actBtn('Nova partida',function(){close();newGame(CURDECK||parse(SAMPLE))},'d');
+  sheet('Outras opções',h+'</div>')}
+function ptSheet(c){sheet('+1/+1','<input type="text" id="pn" value="'+esc(c.pt||'1/1')+'" maxlength="9" placeholder="3/3 or +1/+1"><div class="grid"><button class="act p" id="ps">ok</button><button class="act" id="pc">remover</button></div>');
+  $('#ps').onclick=function(){run(function(){c.pt=$('#pn').value.trim()})};
+  $('#pc').onclick=function(){run(function(){c.pt=''})}}
+function renameTokenSheet(c,z){sheet('Renomear token','<input type="text" id="renameToken" maxlength="40" value="'+esc(c.name)+'"><div class="grid"><button class="act p" id="saveTokenName">Salvar</button><button class="act" id="cancelTokenName">Cancelar</button></div>');$('#saveTokenName').onclick=function(){var n=$('#renameToken').value.trim();if(n)run(function(){c.name=n})};$('#cancelTokenName').onclick=function(){cardSheet(c,z)}}
+function tokenSheet(){sheet('Adicionar token','<input type="text" id="tn" value="Token" maxlength="40"><div class="grid"><button class="act p" id="tok">Adicionar ao campo</button></div>');
+  $('#tok').onclick=function(){var n=$('#tn').value.trim()||'Token';run(function(){var k=mk(n);k.token=1;S.bf.push(k)})}}
+function lifeSheet(){sheet('Pontos de vida','<input type="text" inputmode="numeric" id="ln" value="'+S.life+'"><div class="grid"><button class="act p" id="ls">ok</button></div>');
+  $('#ln').focus();$('#ln').select();$('#ls').onclick=function(){var v=parseInt($('#ln').value,10);if(isNaN(v))return;run(function(){S.life=v})}}
+function textDeckSheet(){sheet('Lista de cartas','<input type="text" id="cn" placeholder="Commander (opcional)" maxlength="80"><textarea id="dt" spellcheck="false" placeholder="4 Lightning Bolt&#10;20 Mountain">'+esc(store('deck')||SAMPLE)+'</textarea><div class="grid"><button class="act" id="ds">Usar exemplo</button><button class="act" id="db">Back to decks</button><button class="act p" id="dl">Salvar &amp; Começar</button></div><p style="opacity:.7;margin:10px 0 0;font-size:13px">One card per line, like “4 Lightning Bolt”. Defina seu comandante no campo acima.</p>');
+  $('#ds').onclick=function(){$('#dt').value=SAMPLE};$('#db').onclick=deckSheet;
+  $('#dl').onclick=function(){var t=$('#dt').value,cn=$('#cn').value.trim(),n=parse(t);if(cn&&!n.cmd.length){t='Commander\n'+cn+'\n\nDeck\n'+t;n=parse(t)}if(!n.length){toast('Nenhuma carta encontrada na lista');return}store('deck',t);store('folder','');IMG={};CURDECK=n;close();newGame(n)}}
+function bump(t){var m=/^([+-]?)(\d+)\/([+-]?)(\d+)$/.exec(t||'');if(!m){toast('Use a label like 3/3 or +1/+1 to tap-increment');return t}
+  function f(s,d){var v=(s==='-'?-d:+d)+1;return s?(v<0?'-':'+')+Math.abs(v):String(v)}
+  return f(m[1],m[2])+'/'+f(m[3],m[4])}
+document.addEventListener('click',function(e){
+  if(!e.target.closest('#sheet')){px=e.clientX;py=e.clientY}
+  var marker=e.target.closest('.marker-interactive');
+  if(marker){var mf=find(marker.closest('.card').dataset.id);if(mf&&isPlayZone(mf.z)){clearTimeout(tapT);tapT=0;marker.dataset.marker==='charge'?chargeSheet(mf.c,mf.z):messageSheet(mf.c,mf.z)}return}
+  var shortcut=e.target.closest('.card-view-shortcut');if(shortcut){var f=find(shortcut.closest('.card').dataset.id);if(f)viewCard(f.c);return}
+  var bd=e.target.closest('.card b,.card i');
+  if(bd){var cb=bd.closest('.card'),ff=cb.dataset.id&&find(cb.dataset.id);
+    if(ff&&!cb.classList.contains('ghost')){snap();if(bd.tagName==='B')ff.c.n=(ff.c.n||0)+1;else ff.c.pt=bump(ff.c.pt);render();return}}
+  var t=e.target.closest('button');if(!t)return;
+  if(t.id==='life'){lifeSheet();return}
+  if(t.id==='hint'){var w=$('#handWrap');w.hidden=!w.hidden;document.body.classList.toggle('hand-collapsed',w.hidden);t.setAttribute('aria-expanded',String(!w.hidden));t.title=w.hidden?'Expandir mão':'Recolher mão';t.setAttribute('aria-label',t.title);requestAnimationFrame(updateHandScroll);return}
+  if(t.dataset.u){var a=S[t.dataset.u];if(!a.length)return;var tap=!a.every(function(c){return c.tapped});snap();a.forEach(function(c){c.tapped=tap});render();return}
+  if(t.dataset.a!==undefined){acts[+t.dataset.a]();return}
+  if(t.dataset.l){snap();S.life+=+t.dataset.l;render();return}
+  if(t.dataset.n!==undefined){libN=+t.dataset.n;zoneSheet('lib');return}
+  if(t.dataset.id){var f=find(t.dataset.id);if(!f)return;if(document.body.classList.contains('mull-open')){if(f.z==='hand')viewCard(f.c);return}
+    if(t.dataset.from!=='zone'&&(['bf','ld','ar'].indexOf(f.z)>=0)&&!t.classList.contains('ghost')){
+      if(tapT&&tapId===f.c.id){clearTimeout(tapT);tapT=0;snap();f.c.tapped=!f.c.tapped;render();return}
+      clearTimeout(tapT);tapId=f.c.id;tapT=setTimeout(function(){tapT=0;var g=find(tapId);if(g)cardSheet(g.c,g.z)},260);return}
+    cardSheet(f.c,f.z);return}
+  var k=t.dataset.t;if(!k)return;
+  if(k==='draw'){snap();draw(1);render()}
+  
+  
+  else if(k==='undo'){if(hist.length){redo.push(JSON.stringify(S));S=JSON.parse(hist.pop());render();if(S.mullPending)mulliganMenu()}else toast('Nada para desfazer')}
+  else if(k==='redo'){if(redo.length){hist.push(JSON.stringify(S));S=JSON.parse(redo.pop());render();if(S.mullPending)mulliganMenu()}else toast('Nada para refazer')}
+  else if(k==='more')moreSheet();
+  else {if(k==='lib')libN=null;zoneSheet(k)}});
+$('#veil').onclick=function(){if(managerBusy)return;if(document.body.classList.contains('deck-manager')){managerBack();return}if(startup){if(!startupLoading)startupMenu()}else if(S.mullPending){if(!document.body.classList.contains('mull-open'))mulliganMenu()}else close()};
+// Top scrollbar: thin visual track with a larger pointer target.
+function updateHandScroll(){var h=$('#hand'),t=$('#handScroll'),thumb=$('#handThumb');if(!h.clientWidth)return;var max=Math.max(0,h.scrollWidth-h.clientWidth),width=t.clientWidth,tw=max?Math.min(width,Math.max(24,width*h.clientWidth/h.scrollWidth)):width;thumb.style.width=tw+'px';thumb.style.left=(max?(width-tw)*h.scrollLeft/max:0)+'px';t.setAttribute('aria-valuenow',max?Math.round(100*h.scrollLeft/max):0)}
+(function(){var h=$('#hand'),t=$('#handScroll'),active=null,offset=0;
+function move(e){var r=t.getBoundingClientRect(),tw=$('#handThumb').offsetWidth,max=h.scrollWidth-h.clientWidth;if(max>0&&r.width>tw)h.scrollLeft=Math.max(0,Math.min(1,(e.clientX-r.left-offset)/(r.width-tw)))*max;updateHandScroll()}
+t.addEventListener('pointerdown',function(e){if(e.button!==0)return;e.preventDefault();var r=$('#handThumb').getBoundingClientRect();offset=e.clientX>=r.left&&e.clientX<=r.right?e.clientX-r.left:r.width/2;active=e.pointerId;t.setPointerCapture(active);move(e)});
+t.addEventListener('pointermove',function(e){if(e.pointerId===active)move(e)});['pointerup','pointercancel','lostpointercapture'].forEach(function(k){t.addEventListener(k,function(){active=null})});
+t.addEventListener('keydown',function(e){if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();h.scrollLeft+=e.key==='ArrowLeft'?-60:60}});h.addEventListener('scroll',updateHandScroll,{passive:true});window.addEventListener('resize',updateHandScroll);if(window.ResizeObserver)new ResizeObserver(updateHandScroll).observe(h);
+})();
+function dragScroll(el){var down=0,sx=0,sl=0,moved=0;
+  el.addEventListener('pointerdown',function(e){if(e.pointerType!=='mouse'||e.button||e.target.closest('.card'))return;down=1;moved=0;sx=e.clientX;sl=el.scrollLeft});
+  window.addEventListener('pointermove',function(e){if(!down)return;var dx=e.clientX-sx;if(Math.abs(dx)>5)moved=1;if(moved)el.scrollLeft=sl-dx});
+  window.addEventListener('pointerup',function(){down=0});
+  el.addEventListener('click',function(e){if(moved){e.stopPropagation();e.preventDefault();moved=0}},true)}
+$('#hand').addEventListener('wheel',function(e){if(this.scrollWidth<=this.clientWidth||Math.abs(e.deltaX)>=Math.abs(e.deltaY))return;var unit=e.deltaMode===1?16:e.deltaMode===2?this.clientWidth:1;this.scrollLeft+=e.deltaY*unit;e.preventDefault()},{passive:false});
+dragScroll($('#hand'));dragScroll($('#bar'));
+// Pointer-based dragging supports mouse and touch; cards snap into their destination.
+(function(){
+  var d=null, suppress=0;
+  function target(x,y){var el=document.elementFromPoint(x,y);return el&&el.closest('#abf,#ald,#aar,#acz,#hand,#cLib,#cGy,#cEx')}
+  function zone(el){return el&&({abf:'bf',ald:'ld',aar:'ar',acz:'cz',hand:'hand',cLib:'lib',cGy:'gy',cEx:'ex'})[el.id]}
+  function allowed(f,z){return z&&!(z==='cz'&&!f.c.cmd)}
+  function clear(){if(!d)return;clearTimeout(d.hold);if(d.preview)d.preview.remove();d.el.classList.remove('drag-source');if(d.over)d.over.classList.remove('drop-active');d=null}
+  document.addEventListener('pointerdown',function(e){var el=e.target.closest('.card,.row[data-id]');if(!el||e.button!==0||!e.isPrimary||e.target.closest('b,i,.card-view-shortcut,.marker-interactive'))return;d={el:el,id:e.pointerId,x:e.clientX,y:e.clientY,cardId:el.dataset.id};var current=d;d.hold=setTimeout(function(){if(d!==current||d.preview)return;var f=find(d.cardId);if(!f)return;d.held=true;clearTimeout(tapT);tapT=0;if(f.c.token&&!im(f.c)&&!document.body.classList.contains('mull-open'))cardSheet(f.c,f.z);else viewCard(f.c)},500);});
+  document.addEventListener('pointermove',function(e){if(!d||e.pointerId!==d.id||d.held)return;if(!d.preview){if(Math.hypot(e.clientX-d.x,e.clientY-d.y)<8)return;clearTimeout(d.hold);if(document.body.classList.contains('mull-open')){clear();return}if(d.el.classList.contains('ghost')){clear();return}clearTimeout(tapT);tapT=0;var r=d.el.getBoundingClientRect();d.preview=d.el.cloneNode(true);d.preview.classList.add('drag-preview');d.preview.style.width=d.el.offsetWidth+'px';d.preview.style.height=d.el.offsetHeight+'px';document.body.appendChild(d.preview);d.el.classList.add('drag-source');}e.preventDefault();d.preview.style.left=(e.clientX-d.el.offsetWidth/2)+'px';d.preview.style.top=(e.clientY-d.el.offsetHeight/2)+'px';var el=target(e.clientX,e.clientY),f=find(d.cardId);if(d.over)d.over.classList.remove('drop-active');d.over=f&&allowed(f,zone(el))?el:null;if(d.over)d.over.classList.add('drop-active');},{passive:false});
+  document.addEventListener('pointerup',function(e){if(!d||e.pointerId!==d.id)return;if(d.held){suppress=Date.now()+400;clear();return}if(!d.preview){clear();return}var f=find(d.cardId),el=target(e.clientX,e.clientY),z=zone(el),hit=document.elementFromPoint(e.clientX,e.clientY),other=hit&&hit.closest('.card:not(.ghost)');clear();suppress=Date.now()+400;if(!f||!allowed(f,z))return;if(f.z===z){var a=S[z],i=other?a.findIndex(function(c){return c.id==other.dataset.id}):a.length-1;if(i<0||i===f.i)return;snap();a.splice(f.i,1);a.splice(i,0,f.c)}else{snap();mv(f.c,f.z,z,z==='lib'?'top':undefined)}render();});
+  document.addEventListener('contextmenu',function(e){if(e.target.closest('.card,.row[data-id]'))e.preventDefault()});document.addEventListener('pointercancel',function(){if(d&&d.held)suppress=Date.now()+400;clear()});window.addEventListener('blur',clear);
+  document.addEventListener('click',function(e){if(Date.now()<suppress){e.preventDefault();e.stopImmediatePropagation();suppress=0}},true);
+})();
+
+document.addEventListener('error',function(e){var el=e.target;if(el&&el.tagName==='IMG'&&el.closest('#cardViewer')){closeViewer();toast('Imagem indisponível');return}if(el&&el.tagName==='IMG'){BAD[el.getAttribute('src')]=1;var c=el.closest('.card');if(c)c.classList.remove('hasimg');el.remove()}},true);
+
+// Native deck manager — local decks only in this integration stage.
+var managerBusy=false, managerEpoch=0, lastLocalName='';
+function managerIcon(path){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="'+path+'"/></svg>'}
+function managerItem(label,desc,path,fn){var i=acts.length;acts.push(fn);return '<button class="act" '+(fn?'data-a="'+i+'"':'disabled')+'>'+managerIcon(path)+'<span>'+esc(label)+'<small>'+esc(desc)+'</small></span><span class="manager-arrow">›</span></button>'}
+function managerSheet(title,html){sheet(title,html);document.body.classList.add('deck-manager')}
+function managerBack(){if(managerBusy)return;managerEpoch++;if(startup)startupMenu();else close()}
+function managerMenu(){if(managerBusy)return;managerEpoch++;acts=[];managerSheet('Gerenciador de decks','<div class="manager-list">'+
+managerItem('Meus decks','Decks disponíveis offline','M2 8l10-5 10 5-10 5-10-5 M2 12l10 5 10-5 M2 16l10 5 10-5',localDecksMenu)+
+managerItem('Baixar decks','Biblioteca de decks da Forja Play','M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5',remoteDecksMenu)+
+managerItem('Importar deck','Em breve','M3 7V4h7l3 3h8v13H3Z',null)+
+managerItem('Inserir deck list','Criar deck personalizado','M3 5h12M3 10h12M3 15h8m7-2v8m-4-4h8',builderMenu)+'</div><div class="manager-back">'+actBtn('Voltar',managerBack)+'</div>')}
+
+var builderDraft={name:'',text:''};
+function builderMenu(){if(managerBusy)return;acts=[];managerSheet('Inserir deck list','<div class="manager-list"><label>Nome do deck</label><input id="builderName" maxlength="120" value="'+esc(builderDraft.name)+'" style="width:100%;box-sizing:border-box"><label>Lista de cartas</label><textarea id="builderText" rows="8" style="width:100%;box-sizing:border-box;background:#222;color:#fff">'+esc(builderDraft.text)+'</textarea><p class="note">Use quantidade e nome. Marque o comandante com [Commander].</p>'+actBtn('Buscar cartas',builderLookup,'p')+actBtn('Voltar',managerMenu)+'</div>')}
+async function builderLookup(){if(managerBusy)return;builderDraft={name:$('#builderName').value.trim(),text:$('#builderText').value.trim()};var names=parse(builderDraft.text);if(!builderDraft.name||!names.length){toast('Informe nome e cartas');return}if(names.length+names.cmd.length>500){toast('Limite de 500 cartas');return}managerBusy=true;acts=[];managerSheet('Buscar cartas','<p class="note">Consultando Scryfall…</p>');try{var result=await DeckBuilder.lookup([...names,...names.cmd]);acts=[];if(result.missing.length){managerSheet('Cartas não encontradas','<p class="note">'+esc(result.missing.join(', '))+'</p>'+actBtn('Corrigir lista',builderMenu));return}var options='<option value="">Sem comandante adicional</option>'+result.cards.map((x,i)=>'<option value="'+i+'">'+esc(x.name)+'</option>').join('');managerSheet('Conferir deck','<p class="note">'+(names.length+names.cmd.length)+' cartas · '+result.cards.length+' imagens</p><p class="note">Comandante: '+esc(names.cmd.join(', ')||'Não definido')+'</p>'+(names.cmd.length?'':'<label>Escolher comandante (opcional)</label><select id="builderCommander" style="width:100%">'+options+'</select>')+'<pre style="white-space:pre-wrap;max-height:180px;overflow:auto">'+esc(result.cards.map(x=>x.name+(x.card.card_faces?.length?' (dupla face)':'')).join('\n'))+'</pre>'+actBtn('Baixar e salvar',()=>builderSave(names,result.cards),'p')+actBtn('Corrigir lista',builderMenu))}catch(e){acts=[];managerSheet('Buscar cartas','<p class="note">'+esc(e.message)+'</p>'+actBtn('Voltar',builderMenu))}finally{managerBusy=false}}
+async function builderSave(names,cards){if(managerBusy)return;var choice=$('#builderCommander')?.value;if(choice!==undefined&&choice!==''){var n=cards[Number(choice)].name;var i=names.indexOf(n);if(i>=0){names.splice(i,1);names.cmd.push(n)}}var counts=new Map();for(var n of names)counts.set(n,(counts.get(n)||0)+1);var text=[...names.cmd.map(n=>'[Commander] '+n),...Array.from(counts,([n,c])=>c+' '+n)].join('\n');managerBusy=true;acts=[];managerSheet('Salvando deck','<progress id="builderProgress" max="100" value="0" style="width:100%"></progress><p id="builderStatus" class="note">Preparando…</p>');try{await DeckBuilder.save(builderDraft.name,text,cards,(done,total,file)=>{$('#builderProgress').value=Math.min(99,Math.round(done*100/total));$('#builderStatus').textContent=done+'/'+total+' · '+file});builderDraft={name:'',text:''};toast('Deck salvo');managerBusy=false;await localDecksMenu()}catch(e){acts=[];managerSheet('Erro ao salvar','<p class="note">'+esc(e.message)+'</p>'+actBtn('Voltar',builderMenu))}finally{managerBusy=false}}
+
+function localDeckRow(d){var name=d.name,cmd='',m=name.match(/^(.*?)\s*(?:\[(Commander[^\]]+)\]|(Commander\s+.+))$/i);if(m&&m[1].trim()){name=m[1].trim();cmd=m[2]||m[3]}var i=acts.length;acts.push(()=>playLocalDeck(d.id));return '<div class="local-deck-row"><button class="act local-deck-main" data-a="'+i+'">'+managerIcon('M3 5h18v14H3Z M7 9h10M7 13h10')+'<span class="local-deck-label"><strong>'+esc(name)+'</strong>'+(cmd?'<span class="local-commander">'+esc(cmd)+'</span>':'')+'<small>'+esc((d.images||[]).length+' imagens · Offline')+'</small></span></button>'+iconAct('Opções de '+d.name,managerIcon('M12 4h.01M12 12h.01M12 20h.01'),()=>localOptions(d))+'</div>'}
+async function localDecksMenu(){if(managerBusy)return;var epoch=++managerEpoch;acts=[];managerSheet('Meus decks','<p class="note">Carregando…</p>'+actBtn('Voltar',managerMenu));try{var decks=(await DeckStorage.listDecks()).filter(d=>d.downloadComplete===true);if(epoch!==managerEpoch||!document.body.classList.contains('deck-manager'))return;acts=[];managerSheet('Meus decks','<div class="manager-list">'+(decks.length?decks.map(localDeckRow).join(''):'<p class="note">Nenhum deck baixado.</p>')+'</div><div class="manager-back">'+actBtn('Voltar',managerMenu)+'</div>')}catch(e){if(epoch!==managerEpoch)return;acts=[];managerSheet('Meus decks','<p class="note">'+esc(e.message)+'</p>'+actBtn('Voltar',managerMenu))}}
+
+function localOptions(d){acts=[];managerSheet(d.name,'<div class="manager-list">'+actBtn('Jogar',()=>playLocalDeck(d.id))+actBtn('Visualizar deck list',()=>localDetails(d))+actBtn('Renomear deck',()=>localRename(d))+(d.source==='github'&&startup?actBtn('Atualizar deck',()=>localUpdate(d)):'')+(startup?actBtn('Excluir deck',()=>localDelete(d),'d'):'<p class="note">Para atualizar ou excluir, reabra o aplicativo no menu inicial.</p>')+'</div><div class="manager-back">'+actBtn('Voltar',localDecksMenu)+'</div>')}
+async function localDetails(d){managerBusy=true;try{var x=await DeckStorage.getDeck(d.id);acts=[];managerSheet(d.name,'<pre style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(x.deckText)+'</pre>'+actBtn('Voltar',()=>localOptions(d)))}catch(e){toast(e.message)}finally{managerBusy=false}}
+function localRename(d){acts=[];managerSheet('Renomear deck','<input id="localName" maxlength="120" value="'+esc(d.name)+'"><div class="grid">'+actBtn('Salvar',async()=>{var name=$('#localName').value.trim();if(!name){toast('Informe um nome');return}await localOperation(async()=>{var x=await DeckStorage.getDeck(d.id);await DeckStorage.saveDeck(d.id,x.deckText,{...x.metadata,name});if(await DeckStorage.getLastDeck()===d.id)store('localDeckName',name)})},'p')+actBtn('Cancelar',()=>localOptions(d))+'</div>')}
+function localDelete(d){if(!startup)return;acts=[];managerSheet('Excluir deck','<p class="note">Remover '+esc(d.name)+' e suas imagens do dispositivo?</p><div class="grid">'+actBtn('Excluir',()=>localOperation(async()=>{var last=await DeckStorage.getLastDeck();await DeckStorage.deleteDeck(d.id);if(last===d.id)store('localDeckName','')}),'d')+actBtn('Cancelar',()=>localOptions(d))+'</div>')}
+async function localOperation(fn){if(managerBusy)return;managerBusy=true;acts=[];managerSheet('Meus decks','<p class="note"><span id="updateStatus">Processando…</span></p>');try{await fn();toast('Concluído')}catch(e){toast(e.message)}finally{managerBusy=false;await localDecksMenu()}}
+function localUpdate(d){if(!startup)return;acts=[];managerSheet('Atualizar deck','<p class="note">Baixar nova versão de '+esc(d.name)+'? A anterior será mantida até a conclusão.</p><div class="grid">'+actBtn('Atualizar',()=>localOperation(async()=>{await DeckDownloader.downloadDeck(d.remoteFolder,p=>{var el=$('#updateStatus');if(el)el.textContent=Math.min(99,p.percent)+'% · '+p.file},d)}),'p')+actBtn('Cancelar',()=>localOptions(d))+'</div>')}
+
+async function playLocalDeck(id){if(managerBusy)return;managerBusy=true;startupLoading=true;acts=[];managerSheet('Meus decks','<p class="note">Carregando cartas locais…</p>');try{var d=await DeckStorage.getDeck(id),names=parse(d.deckText),images={};if(!d.metadata.downloadComplete||!names.length)throw new Error('Deck incompleto');for(var item of d.metadata.images||[]){var b=item.originalName.replace(/\.(webp|png|jpe?g)$/i,''),u=await DeckStorage.getImageUrl(id,item.filename),k=nk(b.split(/\/\/|__/)[0]);images[nk(b)]=u;if(!images[k])images[k]=u}await DeckStorage.setLastDeck(id);lastLocalName=d.metadata.name;store('localDeckName',lastLocalName);IMG=images;BAD={};CURDECK=names;newGame(names)}catch(e){acts=[];managerSheet('Meus decks','<p class="note">'+esc(e.message)+'</p>'+actBtn('Voltar',localDecksMenu))}finally{managerBusy=false;startupLoading=false}}
+
+
+// GitHub library: keep the current list during downloads, without extra API calls.
+var remoteDecks=[], remoteError='', remoteActive=null, remoteProgress=null;
+var remoteDownloadIcon='M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5';
+function remoteRender(loading){
+  acts=[];
+  var refresh=iconAct('Atualizar biblioteca',managerIcon('M20 7v5h-5M4 17v-5h5M5 9a8 8 0 0 1 13-4l2 3M19 15a8 8 0 0 1-13 4l-2-3'),remoteDecksMenu);
+  var h='<div class="remote-head">'+refresh+'</div>';
+  if(loading)h+='<p class="note">Consultando GitHub…</p>';
+  if(remoteError)h+='<p class="note" role="alert">'+esc(remoteError)+'</p>';
+  h+='<div class="manager-list">';
+  for(const d of remoteDecks){
+    var m=d.name.match(/^(.*?)\s*\[([^\]]+)\]$/),active=remoteActive===d.id;
+    h+='<div class="remote-row"><div class="remote-line"><div class="remote-name"><strong>'+esc(m?m[1]:d.name)+'</strong>'+(m?'<small>'+esc(m[2])+'</small>':'')+(d.downloaded?'<small class="remote-done">✓ Baixado</small>':'')+'</div>';
+    if(d.downloaded)h+='<span class="remote-done">✓</span>';
+    else if(!active)h+=iconAct('Baixar '+d.name,managerIcon(remoteDownloadIcon),()=>downloadRemote(d));
+    h+='</div>';
+    if(active)h+='<div class="remote-status" id="remoteStatus">Preparando download…</div><progress id="remoteProgress" max="100" value="0"></progress>';
+    h+='</div>';
+  }
+  if(!loading&&!remoteDecks.length&&!remoteError)h+='<p class="note">Nenhum deck disponível.</p>';
+  h+='</div><div class="manager-back">'+actBtn('Voltar',managerMenu)+'</div>';
+  managerSheet('Baixar decks',h);
+  if(managerBusy||loading)$('#sheet').querySelectorAll('button').forEach(b=>b.disabled=true);
+}
+async function remoteDecksMenu(){
+  if(managerBusy)return;
+  var epoch=++managerEpoch;remoteError='';remoteDecks=[];remoteRender(true);
+  try{var list=await DeckDownloader.listAvailableDecks();if(epoch!==managerEpoch)return;remoteDecks=list;}
+  catch(e){if(epoch!==managerEpoch)return;remoteError='Não foi possível consultar a biblioteca: '+e.message;}
+  if(epoch===managerEpoch)remoteRender(false);
+}
+async function downloadRemote(d){
+  if(managerBusy||d.downloaded)return;
+  managerBusy=true;remoteActive=d.id;remoteError='';remoteRender(false);
+  try{
+    await DeckDownloader.downloadDeck(d.name,p=>{
+      var bar=$('#remoteProgress'),status=$('#remoteStatus');
+      if(bar)bar.value=Math.min(99,p.percent);
+      if(status)status.textContent=p.done===p.total?'Finalizando armazenamento…':p.percent+'% · '+p.done+' de '+p.total+' arquivos · '+p.file;
+    });
+    d.downloaded=true;
+  }catch(e){remoteError='Falha no download de '+d.name+': '+e.message;}
+  finally{managerBusy=false;remoteActive=null;remoteRender(false);}
+}
+
+// Startup menu: no game is dealt until the player chooses a deck or starts.
+var startup=true, startupLoading=false;
+S={lib:[],hand:[],bf:[],ld:[],ar:[],tr:[],gy:[],ex:[],cz:[],life:40,turn:1,mull:0};
+function storageFormat(n){return n<1024?n+' B':n<1048576?(n/1024).toLocaleString('pt-BR',{maximumFractionDigits:1})+' KB':(n/1048576).toLocaleString('pt-BR',{maximumFractionDigits:2})+' MB'}
+async function storageSettings(clean=false){
+  if(managerBusy||startupLoading)return;
+  managerBusy=true;acts=[];managerSheet('Configurações','<p class="note">'+(clean?'Limpando imagens…':'Calculando armazenamento…')+'</p>');
+  try{
+    var x=await (clean?DeckStorage.cleanUnusedImages():DeckStorage.storageStats());
+    var rows=[['Biblioteca de imagens',storageFormat(x.images)],['Imagens não utilizadas',storageFormat(x.orphanBytes)],['Listas e metadados',storageFormat(x.metadata)],['Decks salvos',x.decks],['Imagens únicas',x.unique],['Espaço economizado (estimado)',storageFormat(x.saved)]];
+    var bar='<div style="display:flex;height:10px;border-radius:5px;overflow:hidden;background:#333">'+[x.images,x.orphanBytes,x.metadata].map((n,i)=>'<span style="width:'+(100*n/(x.total||1))+'%;background:'+['#a1a1aa','#52525b','#e4e4e7'][i]+'"></span>').join('')+'</div>';
+    acts=[];managerSheet('Configurações','<h3>Armazenamento</h3><p class="note">Espaço ocupado pelos decks</p><h2>'+storageFormat(x.total)+'</h2>'+bar+'<div style="margin:12px 0">'+rows.map(r=>'<div style="display:flex;justify-content:space-between;gap:12px;padding:6px 0"><span>'+esc(r[0])+'</span><strong>'+esc(String(r[1]))+'</strong></div>').join('')+'</div><div class="manager-list">'+(x.orphans.length?actBtn('Limpar imagens não utilizadas',storageConfirm):'<button class="act" disabled>Limpar imagens não utilizadas</button>')+actBtn('Recalcular armazenamento',()=>storageSettings())+'<h3>Backup e restauração</h3>'+ '<button class="act" disabled>Exportar backup</button>' + '<button class="act" disabled>Restaurar backup</button>' +actBtn('Voltar',startupMenu)+'</div><p class="note" style="text-align:center">Forja Play · v'+esc(forjaAppVersion)+'</p>');
+  }catch(e){acts=[];managerSheet('Configurações','<p class="note">'+esc(e.message)+'</p>'+actBtn('Recalcular armazenamento',()=>storageSettings())+actBtn('Voltar',startupMenu))}finally{managerBusy=false}
+}
+function backupConfirm(){acts=[];managerSheet('Restaurar backup','<p class="note">Os decks existentes serão preservados. Decks com IDs repetidos serão importados como cópias.</p>'+actBtn('Selecionar backup',()=>backupAction(true))+actBtn('Cancelar',()=>storageSettings()))}
+async function backupAction(restore){if(managerBusy)return;managerBusy=true;acts=[];managerSheet('Backup','<p class="note">'+(restore?'Restaurando…':'Exportando…')+'</p><progress style="width:100%"></progress>');try{var p=window.Capacitor.Plugins.ForjaNative;var r=restore?await p.restoreBackup():await p.exportBackup({lastDeck:await DeckStorage.getLastDeck()||''});if(!r.cancelled){if(restore&&r.lastDeck){await DeckStorage.setLastDeck(r.lastDeck);var d=await DeckStorage.getDeck(r.lastDeck);store('localDeckName',d.metadata.name)}toast(restore?r.restored+' decks restaurados':'Backup exportado')}}catch(e){toast(e.message)}finally{managerBusy=false;await storageSettings()}}
+function storageConfirm(){acts=[];managerSheet('Limpar imagens','<p class="note">Excluir somente imagens sem referência em nenhum deck?</p>'+actBtn('Limpar',()=>storageSettings(true),'d')+actBtn('Cancelar',()=>storageSettings()))}
+var forjaAppVersion='1.0.0';
+function startupMenu(){
+  acts=[];var folder=store('folder'),list=store('deck');
+  var logo='<svg class="home-logo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M2 5h20v3l-6 4v4l4 3v2H4v-2l4-3v-4L2 8Z"/><path d="M8 12h8"/></svg>';
+  var play='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m8 5 12 7-12 7Z"/></svg>', stack='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 3 10 5-10 5L2 8Z M2 12l10 5 10-5M2 16l10 5 10-5"/></svg>';
+  sheet('Forja Play','<p class="note">'+esc((window.Capacitor?.isNativePlatform()&&store('localDeckName'))?'Último deck: '+store('localDeckName'):folder?'Último deck: '+folder:list?'Última lista de cartas salva':'Nenhum deck salvo. Nova partida usa o deck de exemplo.')+'</p><div class="home-actions">'+actBtn('Nova partida',startLastDeck,'p')+actBtn('Selecionar deck',function(){if(!startupLoading)deckSheet()})+'</div>');
+  $('#sheet').insertAdjacentHTML('afterbegin',logo);$('#sheet .home-actions .act').insertAdjacentHTML('afterbegin',play);$('#sheet .home-actions .act:last-child').insertAdjacentHTML('afterbegin',stack);if(window.Capacitor?.isNativePlatform()){var i=acts.length;acts.push(()=>storageSettings());$('#sheet').insertAdjacentHTML('beforeend','<button class="act home-settings" aria-label="Configurações" title="Configurações" data-a="'+i+'">'+managerIcon('M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8 M10 2h4l1 3 3 1 3-1 2 4-2 2v3l2 2-2 4-3-1-3 1-1 3h-4l-1-3-3-1-3 1-2-4 2-2v-3L1 9l2-4 3 1 3-1Z')+'</button>')}document.body.classList.add('start-home');
+}
+async function startLastDeck(){
+  if(startupLoading)return;
+  if(window.Capacitor?.isNativePlatform()){startupLoading=true;try{var id=await DeckStorage.getLastDeck();startupLoading=false;if(id){await playLocalDeck(id);return}}catch(e){startupLoading=false;toast(e.message);return}}
+
+  var folder=store('folder'),list=store('deck');
+  if(folder&&LOCAL){deckSheet();return}
+  if(folder){startupLoading=true;sheet('Forja Play','<p class="note">Carregando deck…</p>');loadFolder(folder).then(function(){startupLoading=false;newGame(CURDECK)}).catch(function(){startupLoading=false;startupMenu();toast('Não foi possível carregar o deck. Selecione outro deck.')});return}
+  IMG={};CURDECK=parse(list||SAMPLE);newGame(CURDECK);
+}
+function forjaAwake(enabled){
+  if(!window.Capacitor?.isNativePlatform())return;
+  try{var plugin=window.Capacitor.Plugins.ForjaNative;plugin.keepAwake({enabled}).catch(console.warn)}catch(e){console.warn(e)}
+}
+window.forjaLeaveGame=function(){
+  clearTimeout(tapT);tapT=0;managerEpoch++;closeViewer();startup=true;startupLoading=false;
+  S={lib:[],hand:[],bf:[],ld:[],ar:[],tr:[],gy:[],ex:[],cz:[],life:40,turn:1,mull:0};hist=[];redo=[];IMG={};BAD={};CURDECK=null;
+  forjaAwake(false);render();startupMenu();
+};
+window.forjaBack=function(){
+  if($('#forjaSplash')||managerBusy||startupLoading)return 'busy';
+  if(!$('#cardViewer').hidden){closeViewer();return 'handled'}
+  var body=document.body.classList;
+  if(body.contains('deck-manager')){
+    var buttons=Array.from($('#sheet').querySelectorAll('button:not([disabled])'));
+    var back=buttons.find(b=>/^(Voltar|Cancelar|Corrigir lista)$/.test(b.textContent.trim()));
+    if(back){back.click();return 'handled'}
+    if($('#sheet h2')?.textContent==='Baixar decks'){managerMenu();return 'handled'}
+    localDecksMenu();return 'handled';
+  }
+  if(body.contains('start-home'))return 'exit';
+  if(body.contains('mull-open'))return 'game';
+  if(body.contains('open')){if(startup)startupMenu();else if(S.mullPending)mulliganMenu();else close();return 'handled'}
+  return startup?'exit':'game';
+};
+
+// Reclaim only verified cutout edges. The original safe-area CSS is the fallback.
+var cutoutState=null,cutoutTimer=0,cutoutEpoch=0,cutoutFrame=0,cutoutObserver=null;
+var cutoutTargets=['#hud','#bar','#handWrap','#abf','#ald','#aar','#acz'];
+function cutoutGeometry(raw,w,h,dpr){
+  if(!raw||!raw.available||!Number.isFinite(w)||!Number.isFinite(h)||w<=0||h<=0||!Array.isArray(raw.rects)||!raw.rects.length)return null;
+  var sx=raw.width/w,sy=raw.height/h;
+  // A stale orientation, zoom, native padding or an IME must not remove the fallback.
+  if(!Number.isFinite(sx)||!Number.isFinite(sy)||sx<=0||sy<=0||Math.abs(sx-sy)>.12||Math.abs(sx-dpr)>.15)return null;
+  var rects=raw.rects.map(function(r){return {left:r.left/sx,top:r.top/sy,right:r.right/sx,bottom:r.bottom/sy}}).filter(function(r){
+    return [r.left,r.top,r.right,r.bottom].every(Number.isFinite)&&r.left>=-1&&r.top>=-1&&r.right<=w+1&&r.bottom<=h+1&&r.right>r.left&&r.bottom>r.top;
+  });
+  if(!rects.length||rects.length!==raw.rects.length)return null;
+  var safe=raw.safe||{},bars=raw.bars||{},water=raw.waterfall||{};
+  function clearEdge(edge){return Number(safe[edge])>0&&Number(bars[edge])===0&&Number(water[edge])===0}
+  var result={left:[],right:[],top:null,width:w,height:h};
+  if(w>h){
+    if(clearEdge('left'))result.left=rects.filter(function(r){return r.left<=1&&r.right<w/2&&r.right-r.left<=w*.2});
+    if(clearEdge('right'))result.right=rects.filter(function(r){return r.right>=w-1&&r.left>w/2&&r.right-r.left<=w*.2});
+    // Only free an entire edge when the reported bounds account for that inset.
+    if(!result.left.length||Math.abs(Math.max.apply(null,result.left.map(function(r){return r.right}))-(safe.left/sx))>2)result.left=[];
+    if(!result.right.length||Math.abs(Math.max.apply(null,result.right.map(function(r){return w-r.left}))-(safe.right/sx))>2)result.right=[];
+  }else if(clearEdge('top')&&Number(safe.left)===0&&Number(safe.right)===0&&rects.length===1){
+    var r=rects[0],l=Math.floor(r.left-10),right=Math.floor(w-r.right-10),gap=w-l-right;
+    // Seven controls: 3 to the left, 4 to the right. Never squeeze buttons below 36px.
+    if(r.top<=1&&Math.abs(r.bottom-safe.top/sy)<=2&&l>=112&&right>=148&&gap>0&&gap<w*.4&&r.bottom<=56){
+      result.top={left:l,right:right,gap:gap,depth:Math.ceil(r.bottom)};
+    }
+  }
+  return result.left.length||result.right.length||result.top?result:null;
+}
+function cutoutPadding(box,geometry){
+  var clearance=10,left=0,right=0;
+  function vertical(r){return box.top<r.bottom+clearance&&box.bottom>r.top-clearance}
+  geometry.left.forEach(function(r){if(vertical(r)&&box.left<r.right+clearance&&box.right>r.left)left=Math.max(left,Math.ceil(r.right+clearance-box.left))});
+  geometry.right.forEach(function(r){if(vertical(r)&&box.right>r.left-clearance&&box.left<r.right)right=Math.max(right,Math.ceil(box.right-r.left+clearance))});
+  return {left:Math.max(0,left),right:Math.max(0,right)};
+}
+function setCutoutVar(el,name,value){var v=value+'px';if(el.style.getPropertyValue(name)!==v)el.style.setProperty(name,v)}
+function resetCutout(){
+  cutoutState=null;
+  document.documentElement.classList.remove('cutout-sides','cutout-free-left','cutout-free-right','cutout-top-split');
+  cutoutTargets.forEach(function(sel){var el=$(sel);if(el){el.style.removeProperty('--cutout-left');el.style.removeProperty('--cutout-right')}});
+}
+function applyCutoutLayout(){
+  cutoutFrame=0;
+  var g=cutoutState;if(!g||Math.abs(innerWidth-g.width)>1||Math.abs(innerHeight-g.height)>1)return;
+  cutoutTargets.forEach(function(sel){var el=$(sel);if(!el)return;var p=cutoutPadding(el.getBoundingClientRect(),g);setCutoutVar(el,'--cutout-left',p.left);setCutoutVar(el,'--cutout-right',p.right)});
+  if(typeof updateHandScroll==='function')updateHandScroll();
+}
+function scheduleCutoutLayout(){if(cutoutState&&!cutoutFrame)cutoutFrame=requestAnimationFrame(applyCutoutLayout)}
+function installCutoutGeometry(g){
+  resetCutout();if(!g)return;
+  cutoutState=g;var root=document.documentElement;
+  if(g.left.length||g.right.length){
+    root.classList.add('cutout-sides');
+    if(g.left.length)root.classList.add('cutout-free-left');
+    if(g.right.length)root.classList.add('cutout-free-right');
+    applyCutoutLayout();
+  }
+  if(g.top){
+    setCutoutVar(root,'--cutout-hud-left',g.top.left);
+    setCutoutVar(root,'--cutout-hud-gap',g.top.gap);
+    setCutoutVar(root,'--cutout-hud-right',g.top.right);
+    setCutoutVar(root,'--cutout-hud-depth',g.top.depth);
+    root.classList.add('cutout-top-split');
+  }
+  if(typeof place==='function'&&document.body.classList.contains('open')&&!document.body.classList.contains('start-home')&&!document.body.classList.contains('deck-manager')&&!document.body.classList.contains('mull-open'))place();
+  if(typeof positionMulligan==='function')positionMulligan();
+}
+async function refreshCutout(epoch,attempt){
+  if(epoch!==cutoutEpoch)return;
+  try{
+    var p=window.Capacitor.Plugins.ForjaNative;
+    var raw=await p.getDisplayCutout();
+    if(epoch!==cutoutEpoch)return;
+    var g=cutoutGeometry(raw,innerWidth,innerHeight,window.devicePixelRatio||1);
+    installCutoutGeometry(g);
+    // Insets are occasionally delivered one layout after a rotation.
+    if(!g&&attempt<2)cutoutTimer=setTimeout(function(){refreshCutout(epoch,attempt+1)},250);
+  }catch(e){if(epoch===cutoutEpoch)resetCutout()}
+}
+function queueCutout(){
+  if(!window.Capacitor?.isNativePlatform())return;
+  clearTimeout(cutoutTimer);var epoch=++cutoutEpoch;resetCutout();
+  cutoutTimer=setTimeout(function(){refreshCutout(epoch,0)},70);
+}
+function initCutout(){
+  if(!window.Capacitor?.isNativePlatform())return;
+  window.addEventListener('resize',queueCutout);
+  window.addEventListener('orientationchange',queueCutout);
+  window.addEventListener('focus',queueCutout);
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)queueCutout()});
+  if(window.ResizeObserver){
+    cutoutObserver=new ResizeObserver(scheduleCutoutLayout);
+    cutoutTargets.forEach(function(sel){var el=$(sel);if(el)cutoutObserver.observe(el,{box:'border-box'})});
+  }
+  queueCutout();
+}
+
+async function forjaBoot(){var splash=$('#forjaSplash'), retry=$('#forjaRetry');retry.hidden=true;$('#forjaLoading').textContent='Carregando...';try{if(window.Capacitor?.isNativePlatform()){var app=window.Capacitor.Plugins?.App;if(app){try{var info=await app.getInfo();forjaAppVersion=info.version;$('#forjaVersion').textContent=info.version}catch(e){}}await DeckStorage.init();}render();startupMenu();splash.remove();try{initCutout()}catch(e){resetCutout();console.warn(e)}}catch(e){$('#forjaLoading').textContent='Falha ao carregar: '+e.message;retry.hidden=false;retry.onclick=forjaBoot}}forjaBoot();
+</script>
+</body>
+</html>
