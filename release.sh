@@ -154,3 +154,12 @@ echo "APK: $DOWNLOADS/$APK_NAME"
 echo "Backup: $BACKUP"
 echo
 ls -lh "$DOWNLOADS/$APK_NAME"
+
+# Backup remoto opcional: a release local ja foi validada (SUCCESS=1).
+echo
+if ! python3 "$PROJECT/publish-github.py" "$VERSION"; then
+    echo "ATENCAO: o backup remoto nao foi concluido."
+    echo "A release local e o APK continuam validos."
+    echo "Para tentar novamente (antes de alterar o projeto):"
+    printf '  cd %q && python3 publish-github.py %q\n' "$PROJECT" "$VERSION"
+fi
